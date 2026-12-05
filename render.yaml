@@ -1,0 +1,15 @@
+# One-click deploy on Render: New + > Blueprint > pick this repo.
+services:
+  - type: web
+    name: tawq
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: "echo no build step"
+    startCommand: "python server.py"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: TAWQ_ADMIN_KEY
+        generateValue: true
