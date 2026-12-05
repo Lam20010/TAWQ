@@ -10,7 +10,7 @@ const V = { mode: 'idle', backend: null, conv: null, log: [], typed: '', dictBuf
 const t = (k) => (I.s[R.lang] && I.s[R.lang][k]) || I.s.en[k] || k;
 const svg = (p, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC = {
-  back: '<path class="flip" d="M15 18l-6-6 6-6"/>', home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  back: '<path class="flip" d="M15 18l-6-6 6-6"/>', chev: '<path class="flip" d="M9 6l6 6-6 6"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', micoff: '<path d="M3 3l18 18"/><path d="M9 9v2a3 3 0 0 0 5 2.2M15 9.3V6a3 3 0 0 0-5.9-.8"/><path d="M5 11a7 7 0 0 0 11.2 5.6M19 11a7 7 0 0 1-.6 2.8M12 18v3"/>', home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', send: '<path d="M4 12l16-8-6 16-2-7z"/>', phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4l2.7.7a2 2 0 0 1 1.7 2z"/>',
   sos: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>', loc: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/>',
   wave: '<path d="M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>', check: '<path d="M20 6L9 17l-5-5"/>',
@@ -29,82 +29,93 @@ function setLang(code) {
   const ph = $('phone'); ph.lang = code; ph.dir = L0.dir;
   render();
 }
-const head = (title, back, step) => `<div class="r-head"><button class="ibtn" data-go="${back}" aria-label="${esc(t('back'))}" type="button">${svg(IC.back)}</button><div class="grow"><h2>${esc(title)}</h2>${step ? `<small>${esc(t('stepOf'))} ${step} ${esc(t('of'))} 4</small>` : ''}</div></div>${step ? `<div class="prog">${[1, 2, 3, 4].map((i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>` : ''}`;
-const nav = (cur) => `<nav class="r-nav" aria-label="App">${[['home', IC.home, 'navHome'], ['voice', IC.wave, 'navTalk'], ['mine', IC.list, 'navMine']].map(([k, ic, l]) => `<button type="button" data-go="${k}" ${cur === k ? 'aria-current="page"' : ''}>${svg(ic)}<span>${esc(t(l))}</span></button>`).join('')}</nav>`;
+const head = (title, back, step, backLabel) => `<header class="navbar"><button class="nb-back" data-go="${back}" type="button">${svg(IC.back, 24)}<span>${esc(backLabel || t('back'))}</span></button><h1 class="nb-title">${esc(title)}</h1><span class="nb-trail"></span></header>${step ? `<div class="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${step}"><i style="width:${step * 25}%"></i></div>` : ''}`;
+const nav = (cur) => `<nav class="tabbar" aria-label="App">${[['home', IC.home, 'navHome'], ['voice', IC.wave, 'navTalk'], ['mine', IC.list, 'navMine']].map(([k, ic, l]) => `<button type="button" data-go="${k}" ${cur === k ? 'aria-current="page"' : ''}>${svg(ic, 26)}<span>${esc(t(l))}</span></button>`).join('')}</nav>`;
+const sbar = () => `<div class="sbar" aria-hidden="true"><span class="sb-time" dir="ltr">${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><span class="sb-island"></span><span class="sb-ic">${svg('<path d="M2 20h2v-3H2zM7 20h2v-6H7zM12 20h2v-9h-2zM17 20h2V8h-2z" fill="currentColor" stroke="none"/>', 16)}${svg('<rect x="2" y="7" width="18" height="10" rx="3"/><rect x="4" y="9" width="12" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M22 11v2"/>', 22)}</span></div>`;
+const row = (o) => `<${o.tag || 'button'} ${o.attrs || ''} class="cell ${o.cls || ''}" ${o.tag === 'a' ? '' : 'type="button"'}>${o.icon ? `<span class="ci" style="background:${o.bg || 'var(--steel)'}">${svg(o.icon, 18)}</span>` : ''}<span class="ct"><b>${esc(o.title)}</b>${o.sub ? `<small dir="auto">${esc(o.sub)}</small>` : ''}</span>${o.value ? `<span class="cv" dir="auto">${esc(o.value)}</span>` : ''}${o.chev === false ? '' : `<span class="cchev">${svg(IC.chev, 16)}</span>`}</${o.tag || 'button'}>`;
 
 /* ---------- screens ---------- */
 function home() {
-  return `<div class="r-scroll"><div class="r-hero">
-    <svg class="sea" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="260" fill="#1C4E75"/>
-      <g fill="none" stroke="#BDE5FF" stroke-opacity=".16" stroke-width="2">${[60, 100, 140, 180, 220].map((y) => `<path d="M-20 ${y} Q 30 ${y - 8} 80 ${y} T 180 ${y} T 280 ${y} T 380 ${y} T 480 ${y}"/>`).join('')}</g>
-      <g transform="translate(200 92) scale(.8)"><circle r="34" fill="none" stroke="#F5C542" stroke-width="16"/><path d="M-34 0 A34 34 0 0 1 0 -34 M34 0 A34 34 0 0 1 0 34" fill="none" stroke="#BDE5FF" stroke-width="16"/></g>
-    </svg>
-    <div class="r-top"><div class="r-logo">${svg(IC.wave, 24)}طَوْق</div><select class="langsel" id="langsel" aria-label="${esc(t('lang'))}">${I.langs.map((l) => `<option value="${l.code}" ${l.code === R.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
-    <div class="r-hero-txt"><h1>${esc(t('heroT'))}</h1><p>${esc(t('heroS'))}</p></div>
-  </div>
+  const last = R.mine.length ? T.store.get(R.mine[R.mine.length - 1]) : null;
+  return `<div class="r-scroll"><header class="lt"><div><small class="lt-kicker">${esc(t('tag'))}</small><h1>طَوْق</h1></div><label class="langpick">${svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', 18)}<select id="langsel" aria-label="${esc(t('lang'))}">${I.langs.map((l) => `<option value="${l.code}" ${l.code === R.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label></header>
   <div class="r-pad">
-    <button type="button" class="sos" data-start="1"><span class="ri">${svg(IC.sos, 30)}</span><span><b>${esc(t('reportBtn'))}</b><small>${esc(t('reportS'))}</small></span></button>
-    <button type="button" class="talk" data-go="voice"><span class="orb-s">${svg(IC.mic, 24)}</span><span><b>${esc(t('talkT'))}</b><small>${esc(t('talkS'))}</small></span></button>
-    <button type="button" class="tile" data-go="mine"><span class="ri">${svg(IC.list)}</span><span><b>${esc(t('navMine'))}</b><small>${R.mine.length ? esc(R.mine[R.mine.length - 1]) : esc(t('none'))}</small></span></button>
-    <a class="callrow" href="tel:911">${svg(IC.phone, 18)}<span>${esc(t('emerg'))}</span></a>
-    <p class="r-note">${esc(t('live'))}</p>
+    <button type="button" class="sos" data-start="1"><span class="sos-ic">${svg(IC.sos, 30)}</span><span class="ct"><b>${esc(t('reportBtn'))}</b><small>${esc(t('reportS'))}</small></span><span class="cchev">${svg(IC.chev, 18)}</span></button>
+    <button type="button" class="tawqcard" data-go="voice"><span class="sorb sm ${V.listen ? 'on' : ''}" aria-hidden="true"><i></i></span><span class="ct"><b>${esc(t('talkT'))}</b><small>${esc(t('talkS'))}</small></span><span class="tc-state">${esc(V.listen ? t('listeningV') : t('tapSpeak'))}</span></button>
+    <div class="group">
+      ${row({ attrs: 'data-go="mine"', icon: IC.list, bg: '#2FA0C6', title: t('navMine'), sub: last ? `${last.id} · ${t('st_' + last.status)}` : t('none'), value: R.mine.length ? String(R.mine.length) : '' })}
+      ${row({ tag: 'a', attrs: 'href="tel:911"', icon: IC.phone, bg: '#E5484D', title: '911', sub: t('emerg') })}
+      ${row({ tag: 'a', attrs: 'href="tel:994"', icon: IC.phone, bg: '#1C4E75', title: '994', sub: 'Border Guard · حرس الحدود' })}
+    </div>
+    <p class="footnote">${esc(t('live'))}</p>
   </div></div>${nav('home')}`;
 }
 function where() {
   const back = R.whereFrom === 'voice' ? 'voice' : 'home';
   return head(t('whereT'), back, R.whereFrom === 'voice' ? 0 : 1) + `<div class="where">
     <div id="wmap" aria-label="${esc(t('whereT'))}"></div><div class="wpin" aria-hidden="true"></div>
-    <div class="wsearch"><input id="wq" type="search" autocomplete="off" placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('searchPh'))}"><div id="wres" class="wres"></div></div>
-    <button type="button" class="myloc" id="myloc">${svg(IC.loc, 18)}<span>${esc(t('myLoc'))}</span></button>
+    <div class="wsearch"><span class="sf-ic">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 18)}</span><input id="wq" type="search" autocomplete="off" placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('searchPh'))}"><div id="wres" class="wres"></div></div>
+    <button type="button" class="myloc" id="myloc" aria-label="${esc(t('myLoc'))}">${svg('<path d="M12 2l7 19-7-4-7 4z" transform="rotate(45 12 12)" fill="currentColor" stroke="none"/>', 20)}<span>${esc(t('myLoc'))}</span></button>
   </div>
-  <div class="wsheet">
+  <div class="sheet"><span class="grabber" aria-hidden="true"></span>
     <p class="hint" id="whint">${esc(R.locMsg || t('whereS'))}</p>
-    <div class="lbl">${esc(t('precise'))}</div>
-    <div class="pills" id="wrad">${RADII.map((m) => `<button type="button" data-rad="${m}" aria-pressed="${R.f.radius === m}"><span dir="ltr">± ${rLabel(m)}</span></button>`).join('')}</div>
+    <div class="sec-h">${esc(t('precise'))}</div>
+    <div class="seg" id="wrad" role="group">${RADII.map((m) => `<button type="button" data-rad="${m}" aria-pressed="${R.f.radius === m}"><span dir="ltr">±${rLabel(m)}</span></button>`).join('')}</div>
     <div class="wcoord"><span class="mono" dir="ltr" id="wcoord">—</span></div>
-    <button type="button" class="rbtn dark" id="wok">${esc(t('confirmLoc'))}</button>
+    <button type="button" class="pbtn" id="wok">${esc(t('confirmLoc'))}</button>
   </div>`;
 }
+const EVC = { mob: '#E5484D', swimmer: '#2FA0C6', diver: '#1C4E75', boat: '#F5A524', jetski: '#7C66DC', other: '#8E8E93' };
 function what() {
-  return head(t('whatT'), 'where', 2) + `<div class="r-scroll"><div class="r-pad"><div class="evgrid">${EVK.map((k) => `<button type="button" data-ev="${k}" aria-pressed="${R.f.event === k}"><span class="ri">${svg(IC[k], 28)}</span>${esc(t('ev_' + k))}</button>`).join('')}</div></div></div>`;
+  return head(t('whatT'), 'where', 2) + `<div class="r-scroll"><div class="r-pad"><div class="group">${EVK.map((k) => `<button type="button" class="cell" data-ev="${k}" aria-pressed="${R.f.event === k}"><span class="ci" style="background:${EVC[k]}">${svg(IC[k], 20)}</span><span class="ct"><b>${esc(t('ev_' + k))}</b></span>${R.f.event === k ? `<span class="ccheck">${svg(IC.check, 20)}</span>` : `<span class="cchev">${svg(IC.chev, 16)}</span>`}</button>`).join('')}</div></div></div>`;
 }
 function details() {
   const f = R.f, mins = [0, 5, 15, 30, 60, 120];
   return head(t('detT'), 'what', 3) + `<div class="r-scroll"><div class="r-pad">
-    <div class="card"><div class="lbl">${esc(t('whenT'))}</div><div class="pills">${mins.map((m) => `<button type="button" data-min="${m}" aria-pressed="${f.minutes === m}">${m === 0 ? esc(t('justNow')) : m + (m === 120 ? '+' : '') + ' ' + esc(t('minAgo'))}</button>`).join('')}</div></div>
-    <div class="card"><div class="lbl">${esc(t('people'))}</div><div class="stepper"><button type="button" data-ppl="-1" aria-label="−">−</button><b>${f.people}</b><button type="button" data-ppl="1" aria-label="+">+</button></div></div>
-    <div class="card"><div class="lbl">${esc(t('flot'))}</div><div class="pills">${[['yes', true], ['no', false], ['unk', null]].map(([k, v]) => `<button type="button" data-fl="${k}" aria-pressed="${f.flTouched && f.flotation === v}">${esc(t(k))}</button>`).join('')}</div></div>
-    <div class="card"><label class="lbl" for="f-text">${esc(t('describe'))}<small>${esc(t('optional'))}</small></label><div class="textmic"><textarea id="f-text" dir="auto" placeholder="${esc(t('describePh'))}">${esc(f.text)}</textarea>${R.dict ? `<button type="button" class="mic" id="fmic" aria-label="Microphone">${svg(IC.mic)}</button>` : ''}</div></div>
-    <div class="card"><label class="lbl" for="f-contact">${esc(t('contact'))}<small>${esc(t('optional'))}</small></label><input id="f-contact" type="tel" dir="ltr" value="${esc(f.contact)}" placeholder="+966 5X XXX XXXX"></div>
-  </div></div><div class="r-foot"><button type="button" class="rbtn dark" id="toreview">${esc(t('review'))}</button></div>`;
+    <div class="sec-h">${esc(t('whenT'))}</div><div class="chips">${mins.map((m) => `<button type="button" data-min="${m}" aria-pressed="${f.minutes === m}">${m === 0 ? esc(t('justNow')) : m + (m === 120 ? '+' : '') + ' ' + esc(t('minAgo'))}</button>`).join('')}</div>
+    <div class="group">
+      <div class="cell static"><span class="ct"><b>${esc(t('people'))}</b></span><span class="stepper"><button type="button" data-ppl="-1" aria-label="−">−</button><i></i><button type="button" data-ppl="1" aria-label="+">+</button></span><span class="cv big">${f.people}</span></div>
+      <div class="cell static col"><span class="ct"><b>${esc(t('flot'))}</b></span><div class="seg">${[['yes', true], ['no', false], ['unk', null]].map(([k, v]) => `<button type="button" data-fl="${k}" aria-pressed="${f.flTouched && f.flotation === v}">${esc(t(k))}</button>`).join('')}</div></div>
+    </div>
+    <div class="sec-h">${esc(t('describe'))} <small>${esc(t('optional'))}</small></div>
+    <div class="group"><div class="cell static textmic"><textarea id="f-text" dir="auto" placeholder="${esc(t('describePh'))}">${esc(f.text)}</textarea>${R.dict ? `<button type="button" class="mic" id="fmic" aria-label="Microphone">${svg(IC.mic, 20)}</button>` : ''}</div></div>
+    <div class="sec-h">${esc(t('contact'))} <small>${esc(t('optional'))}</small></div>
+    <div class="group"><div class="cell static"><input id="f-contact" type="tel" dir="ltr" value="${esc(f.contact)}" placeholder="+966 5X XXX XXXX" aria-label="${esc(t('contact'))}"></div></div>
+  </div></div><div class="bottombar"><button type="button" class="pbtn" id="toreview">${esc(t('review'))}</button></div>`;
 }
 function review() {
   const f = R.f, fl = !f.flTouched ? '—' : f.flotation === true ? t('yes') : f.flotation === false ? t('no') : t('unk');
+  const line = (k, v, go) => `<div class="cell static"><span class="ct"><small>${esc(t(k))}</small><b dir="auto">${v}</b></span>${go ? `<button class="linkb" type="button" data-go="${go}">${esc(t('change'))}</button>` : ''}</div>`;
   return head(t('reviewT'), 'details', 4) + `<div class="r-scroll"><div class="r-pad"><div class="minimap" id="revmap"></div>
-    <div class="card sumlist">
-      <div><span>${esc(t('f_loc'))}</span><b class="mono" dir="ltr">${f.lat != null ? f.lat.toFixed(4) + ', ' + f.lon.toFixed(4) + ' · ±' + rLabel(f.radius) : '—'}</b><button class="linkb" type="button" data-go="where">${esc(t('change'))}</button></div>
-      <div><span>${esc(t('f_event'))}</span><b>${f.event ? esc(t('ev_' + f.event)) : '—'}</b><button class="linkb" type="button" data-go="what">${esc(t('change'))}</button></div>
-      <div><span>${esc(t('f_last'))}</span><b>${f.minutes == null ? '—' : f.minutes === 0 ? esc(t('justNow')) : f.minutes + ' ' + esc(t('minAgo'))}</b></div>
-      <div><span>${esc(t('f_people'))}</span><b>${f.people}</b></div><div><span>${esc(t('f_flot'))}</span><b>${esc(fl)}</b></div>
-      ${f.text ? `<div><span>${esc(t('f_desc'))}</span><b dir="auto">${esc(f.text)}</b></div>` : ''}
-    </div><div class="safety">${esc(t('safety'))}</div></div></div>
-    <div class="r-foot"><button type="button" class="rbtn sos-b" id="submit" ${R.busy || f.lat == null || !f.event ? 'disabled' : ''}>${esc(R.busy ? t('sending') : t('confirm'))}</button></div>`;
+    <div class="group">
+      ${line('f_loc', `<span class="mono" dir="ltr">${f.lat != null ? esc((f.locText ? f.locText + ' · ' : '') + f.lat.toFixed(4) + ', ' + f.lon.toFixed(4) + ' · ±' + rLabel(f.radius)) : '—'}</span>`, 'where')}
+      ${line('f_event', f.event ? esc(t('ev_' + f.event)) : '—', 'what')}
+      ${line('f_last', f.minutes == null ? '—' : f.minutes === 0 ? esc(t('justNow')) : f.minutes + ' ' + esc(t('minAgo')), 'details')}
+      ${line('f_people', String(f.people))}${line('f_flot', esc(fl))}
+      ${f.text ? line('f_desc', esc(f.text)) : ''}
+    </div><p class="footnote warnnote">${esc(t('safety'))}</p></div></div>
+    <div class="bottombar"><button type="button" class="pbtn sosbtn" id="submit" ${R.busy || f.lat == null || !f.event ? 'disabled' : ''}>${esc(R.busy ? t('sending') : t('confirm'))}</button></div>`;
 }
 function voice() {
   const f = R.f, st = voiceStatus(), om = V.listen && V.mode === 'idle' ? 'listening' : V.mode;
-  const row = (k, v) => `<div class="${v ? 'ok' : ''}"><span>${svg(v ? IC.check : IC.other, 14)}${esc(t(k))}</span><b dir="auto">${esc(v || '—')}</b></div>`;
+  const item = (k, v) => `<div class="fi ${v ? 'ok' : ''}"><span class="fdot">${v ? svg(IC.check, 13) : ''}</span><span class="fk">${esc(t(k))}</span><b dir="auto">${esc(v || '—')}</b></div>`;
   const rep = V.reportId && T.store.get(V.reportId);
-  return `<div class="r-head"><div class="grow"><h2>${esc(t('talkT'))}</h2><small>${esc(V.backend === 'eleven' ? t('voiceBy') : V.backend === 'claude' ? t('voiceByC') : t('talkS'))}</small></div><button type="button" class="endb ${V.listen ? '' : 'off'}" id="vend">${esc(V.listen ? t('muteMic') : t('unmuteMic'))}</button></div>
-  <div class="r-scroll"><div class="r-pad">
-    <div class="orb-wrap"><button type="button" class="orb ${om}" id="orb" aria-label="${esc(st)}"><span class="ring"></span><span class="ring r2"></span>${svg(IC.mic, 40)}</button><p class="orb-st" id="orbst">${esc(st)}</p><p class="orb-live" id="vlive" dir="auto">${esc((V.buf + ' ' + V.live).trim())}</p></div>
-    ${!V.listen && V.err && V.backend !== 'eleven' ? callCard() : ''}
-    <div class="vlog" id="vlog" aria-live="polite">${V.log.map((m) => `<div class="bub ${m.role === 'user' ? 'u' : m.role === 'sys' ? 'sys' : 'a'}" dir="auto">${esc(m.text)}</div>`).join('')}</div>
-    <form class="vtype" id="vtype"><input id="vin" dir="auto" placeholder="${esc(t('typeHere'))}" aria-label="${esc(t('typeHere'))}" autocomplete="off"><button class="sendb" type="submit" aria-label="${esc(t('send'))}">${svg(IC.send)}</button></form>
-    <div class="card filled"><div class="lbl">${esc(t('filled'))}</div>
-      ${row('f_event', f.event ? t('ev_' + f.event) : '')}${row('f_loc', f.lat != null ? (f.locText || '') + ' ' + f.lat.toFixed(3) + ', ' + f.lon.toFixed(3) : '')}${row('f_last', f.minutes != null ? f.minutes + ' ' + t('minAgo') : '')}${row('f_people', f.people > 1 || f.minutes != null ? String(f.people) : '')}${row('f_flot', f.flTouched ? (f.flotation === true ? t('yes') : f.flotation === false ? t('no') : t('unk')) : '')}${row('f_desc', f.text)}
-      ${rep ? `<button type="button" class="rbtn dark" data-track="${esc(rep.id)}">${esc(t('track'))} · ${esc(rep.id)}</button>` : `<div class="btnrow2"><button type="button" class="rbtn" id="vpin">${esc(t('pickMap'))}</button><button type="button" class="rbtn dark" id="vreview" ${f.event && f.lat != null ? '' : 'disabled'}>${esc(t('sendNow'))}</button></div>`}
-    </div>
-  </div></div>${nav('voice')}`;
+  const lastA = [...V.log].reverse().find((m) => m.role === 'assistant');
+  return `<div class="siri-screen">
+    <header class="navbar dark"><span class="nb-lead"><small>${esc(V.backend === 'eleven' ? t('voiceBy') : V.backend === 'claude' ? t('voiceByC') : '')}</small></span><h1 class="nb-title">${esc(t('talkT'))}</h1><span class="nb-trail"><button type="button" class="glassbtn ${V.listen ? '' : 'off'}" id="vend" aria-label="${esc(V.listen ? t('muteMic') : t('unmuteMic'))}">${svg(V.listen ? IC.mic : IC.micoff, 20)}</button></span></header>
+    <div class="r-scroll"><div class="siri-stage">
+      <button type="button" class="sorb xl ${om}" id="orb" aria-label="${esc(st)}"><i></i></button>
+      <p class="siri-st" id="orbst">${esc(st)}</p>
+      <p class="siri-live" id="vlive" dir="auto">${esc((V.buf + ' ' + V.live).trim() || (V.heard || ''))}</p>
+      <div class="siri-reply" id="vreply" dir="auto" ${lastA ? '' : 'hidden'}>${esc(lastA ? lastA.text : '')}</div>
+      ${!V.listen && V.err && V.backend !== 'eleven' ? callCard() : ''}
+      <div class="glass filled"><div class="gh">${esc(t('filled'))}</div>
+        ${item('f_event', f.event ? t('ev_' + f.event) : '')}${item('f_loc', f.lat != null ? (f.locText || (f.lat.toFixed(3) + ', ' + f.lon.toFixed(3))) : '')}${item('f_last', f.minutes != null ? f.minutes + ' ' + t('minAgo') : '')}${item('f_people', f.people > 1 || f.minutes != null ? String(f.people) : '')}${item('f_flot', f.flTouched ? (f.flotation === true ? t('yes') : f.flotation === false ? t('no') : t('unk')) : '')}${item('f_desc', f.text)}
+        ${rep ? `<button type="button" class="pbtn light" data-track="${esc(rep.id)}">${esc(t('track'))} · ${esc(rep.id)}</button>` : `<div class="btnrow2"><button type="button" class="gbtn" id="vpin">${svg(IC.loc, 18)}${esc(t('pickMap'))}</button><button type="button" class="pbtn light" id="vreview" ${f.event && f.lat != null ? '' : 'disabled'}>${esc(t('sendNow'))}</button></div>`}
+      </div>
+      <details class="vhist"><summary>${esc(t('chatLog'))} (${V.log.filter((m) => m.role !== 'sys').length})</summary><div class="vlog" id="vlog" aria-live="polite">${V.log.map((m) => `<div class="bub ${m.role === 'user' ? 'u' : m.role === 'sys' ? 'sys' : 'a'}" dir="auto">${esc(m.text)}</div>`).join('')}</div></details>
+    </div></div>
+    <form class="typeto" id="vtype"><input id="vin" dir="auto" placeholder="${esc(t('typeHere'))}" aria-label="${esc(t('typeHere'))}" autocomplete="off"><button class="sendb" type="submit" aria-label="${esc(t('send'))}">${svg(IC.send, 18)}</button></form>
+  </div>${nav('voice')}`;
 }
 function callCard() {
   if (IN_FRAME) return `<div class="card callcard"><div class="lbl">${esc(t('hostT'))}</div><p>${esc(t('hostS'))}</p><a class="rbtn yellow" href="${HOSTED}" target="_blank" rel="noopener">${esc(t('hostGo'))}</a></div>`;
@@ -147,24 +158,29 @@ function mine() {
   const r = R.track && T.store.get(R.track);
   if (!r) {
     const mineR = R.mine.slice().reverse().map((x) => T.store.get(x)).filter(Boolean);
-    return `<div class="r-head"><div class="grow"><h2>${esc(t('navMine'))}</h2></div></div><div class="r-scroll"><div class="r-pad">${mineR.length ? mineR.map((x) => `<button type="button" class="rcard" data-track="${esc(x.id)}"><span class="grow"><b class="mono" dir="ltr">${esc(x.id)}</b><small>${esc(t('ev_' + x.event))} · ${T.fmtTime(x.createdAt)}</small></span><span class="stpill ${x.status === 'found' ? 'ok' : T.ACTIVE(x) ? 'hot' : ''}">${esc(t('st_' + x.status))}</span></button>`).join('') : `<p class="r-note" style="font-size:15px">${esc(R.mine.length ? '…' : t('none'))}</p><button type="button" class="sos" data-start="1"><span class="ri">${svg(IC.sos, 30)}</span><span><b>${esc(t('reportBtn'))}</b></span></button>`}</div></div>${nav('mine')}`;
+    return `<div class="r-scroll"><header class="lt"><h1>${esc(t('navMine'))}</h1></header><div class="r-pad">${mineR.length ? `<div class="group">${mineR.map((x) => `<button type="button" class="cell" data-track="${esc(x.id)}"><span class="ci" style="background:${EVC[x.event] || '#8E8E93'}">${svg(IC[x.event] || IC.other, 18)}</span><span class="ct"><b class="mono" dir="ltr">${esc(x.id)}</b><small>${esc(t('ev_' + x.event))} · ${T.fmtTime(x.createdAt)}</small></span><span class="stpill ${x.status === 'found' ? 'ok' : T.ACTIVE(x) ? 'hot' : ''}">${esc(t('st_' + x.status))}</span><span class="cchev">${svg(IC.chev, 16)}</span></button>`).join('')}</div>` : `<div class="empty"><span class="empty-ic">${svg(IC.list, 34)}</span><b>${esc(t('none'))}</b><button type="button" class="pbtn sosbtn" data-start="1">${esc(t('reportBtn'))}</button></div>`}</div></div>${nav('mine')}`;
   }
   const order = r.status === 'closed' ? ['new', 'confirmed', 'closed'] : ['new', 'confirmed', 'dispatched', 'searching', 'found'];
   const cur = order.indexOf(r.status), when = (s) => { const u = (r.updates || []).find((x) => x.s === s); return u ? T.fmtTime(u.t) : ''; };
-  let live = '';
-  if (r.sim) {
-    const mdl = T.simModel(r.sim), tt = T.simClock(r.sim);
-    const air = mdl.drones.filter((d) => mdl.posAt(d, tt).mode !== 'landed').length;
-    let flown = 0, total = 0; mdl.drones.forEach((d) => d.seg.forEach((s) => { if (s.mode !== 'search') return; total += s.len; if (tt > s.t0) flown += s.len * T.clamp((Math.min(tt, d.total) - s.t0) / (s.t1 - s.t0), 0, 1); }));
-    const sighting = r.status === 'searching' && mdl.events.some((e) => e.t <= tt && e.cls === 'swimmer' && !e.fp && e.conf >= mdl.p.thr);
-    live = `<div class="card livecard"><div class="lbl">${esc(t('liveT'))}<small class="mono" dir="ltr">T+${T.fmtDur(tt)}</small></div><div class="livestats"><div><b>${air}</b><small>${esc(t('dronesN'))}</small></div><div><b>${Math.round((total ? flown / total : 0) * 100)}%</b><small>${esc(t('covered'))}</small></div></div>${r.status === 'found' ? `<div class="good">${esc(t('foundMsg'))}</div>` : sighting ? `<div class="warn">${esc(t('sighting'))}</div>` : ''}</div>`;
-  }
-  return `<div class="r-head"><button class="ibtn" data-untrack="1" type="button" aria-label="${esc(t('back'))}">${svg(IC.back)}</button><div class="grow"><h2 class="mono" dir="ltr">${esc(r.id)}</h2><small>${esc(t('live'))}</small></div><span class="stpill ${r.status === 'found' ? 'ok' : 'hot'}">${esc(t('st_' + r.status))}</span></div>
+  const live = liveCard(r);
+  return `${head(r.id, 'mine', 0, t('navMine')).replace('data-go="mine"', 'data-untrack="1"')}
   <div class="r-scroll"><div class="r-pad"><div class="minimap tall" id="trkmap"></div>${live}
-    <div class="card"><ol class="steps">${order.map((s, i) => `<li class="${i < cur || (s === r.status && ['found', 'closed'].includes(s)) ? 'done' : i === cur ? 'now' : ''}"><span class="d"></span><span>${esc(t('st_' + s))}</span><time>${when(s)}</time></li>`).join('')}</ol></div>
-    <div class="card"><div class="lbl">${esc(t('chatT'))}</div><div class="tchat" id="tchat">${(r.chat || []).map((m) => `<div class="cm ${m.by}" dir="auto">${esc(m.text)}<time>${T.fmtTime(m.t)} · ${esc(m.by === 'reporter' ? t('you') : t('team'))}</time></div>`).join('')}</div><form class="vtype" id="tchatf"><input id="tchatin" dir="auto" placeholder="${esc(t('chatPh2'))}" aria-label="${esc(t('chatPh2'))}" autocomplete="off"><button class="sendb" type="submit" aria-label="${esc(t('send'))}">${svg(IC.send)}</button></form></div>
-    <div class="safety">${esc(t('safety'))}</div>
+    <div class="sec-h">${esc(t('st_' + r.status))}</div>
+    <div class="group"><ol class="steps">${order.map((s, i) => `<li class="${i < cur || (s === r.status && ['found', 'closed'].includes(s)) ? 'done' : i === cur ? 'now' : ''}"><span class="d"></span><span>${esc(t('st_' + s))}</span><time>${when(s)}</time></li>`).join('')}</ol></div>
+    <div class="sec-h">${esc(t('chatT'))}</div>
+    <div class="group chatgroup"><div class="tchat" id="tchat">${(r.chat || []).map((m) => `<div class="cm ${m.by}" dir="auto">${esc(m.text)}<time>${T.fmtTime(m.t)} · ${esc(m.by === 'reporter' ? t('you') : t('team'))}</time></div>`).join('')}</div><form class="imsg" id="tchatf"><input id="tchatin" dir="auto" placeholder="${esc(t('chatPh2'))}" aria-label="${esc(t('chatPh2'))}" autocomplete="off"><button class="sendb" type="submit" aria-label="${esc(t('send'))}">${svg(IC.up, 18)}</button></form></div>
+    <p class="footnote warnnote">${esc(t('safety'))}</p>
   </div></div>${nav('mine')}`;
+}
+/* Live Activity–style card for the drone search */
+function liveCard(r) {
+  if (!r.sim) return '';
+  const mdl = T.simModel(r.sim), tt = T.simClock(r.sim);
+  const air = mdl.drones.filter((d) => mdl.posAt(d, tt).mode !== 'landed').length;
+  let flown = 0, total = 0; mdl.drones.forEach((d) => d.seg.forEach((s) => { if (s.mode !== 'search') return; total += s.len; if (tt > s.t0) flown += s.len * T.clamp((Math.min(tt, d.total) - s.t0) / (s.t1 - s.t0), 0, 1); }));
+  const pct = Math.round((total ? flown / total : 0) * 100);
+  const sighting = r.status === 'searching' && mdl.events.some((e) => e.t <= tt && e.cls === 'swimmer' && !e.fp && e.conf >= mdl.p.thr);
+  return `<div class="livecard"><div class="la-top"><span class="la-ic">${svg(IC.wave, 18)}</span><b>${esc(t('liveT'))}</b><small class="mono" dir="ltr">T+${T.fmtDur(tt)}</small></div><div class="la-row"><div><b>${air}</b><small>${esc(t('dronesN'))}</small></div><div><b>${pct}%</b><small>${esc(t('covered'))}</small></div></div><div class="la-bar"><i style="width:${pct}%"></i></div>${r.status === 'found' ? `<div class="good">${esc(t('foundMsg'))}</div>` : sighting ? `<div class="warn">${esc(t('sighting'))}</div>` : ''}</div>`;
 }
 
 /* ---------- maps ---------- */
@@ -222,7 +238,7 @@ function render() {
   if ($('app').hidden) return;
   const keepMsg = $('vin') ? $('vin').value : '', keepChat = $('tchatin') ? $('tchatin').value : '';
   killMaps();
-  $('r-screen').innerHTML = ({ home, where, what, details, review, voice, mine })[R.screen]();
+  $('r-screen').innerHTML = sbar() + ({ home, where, what, details, review, voice, mine })[R.screen]();
   if ($('vin')) $('vin').value = keepMsg; if ($('tchatin')) $('tchatin').value = keepChat;
   ['vlog', 'tchat'].forEach((id) => { const el = $(id); if (el) el.scrollTop = el.scrollHeight; });
   if (R.screen === 'where') mountWhere();
@@ -333,7 +349,7 @@ async function startEleven() {
   V.conv = await Promise.race([C.startSession({
     agentId: EL_AGENT, connectionType: 'websocket', clientTools,
     overrides: { agent: { language: ELLANG[R.lang] || 'ar' } },
-    onMessage: ({ message, source }) => { vlog(source === 'user' ? 'user' : 'assistant', message); if (source === 'user') V.heard = message; else V.said = message; paintVoice(); },
+    onMessage: ({ message, source }) => { vlog(source === 'user' ? 'user' : 'assistant', message); if (source === 'user') { V.heard = message; V.heardAt = Date.now(); } else V.said = message; paintVoice(); },
     onModeChange: ({ mode }) => setMode(mode === 'speaking' ? 'speaking' : 'idle'),
     onDisconnect: () => { V.conv = null; V.listen = false; setMode('idle'); },
     onError: () => { }
@@ -341,7 +357,7 @@ async function startEleven() {
   V.listen = true; V.err = ''; setMode('idle');
 }
 async function agentTurn(text) {
-  vlog('user', text); setMode('thinking'); V.heard = '';
+  vlog('user', text); V.heard = text; V.heardAt = Date.now(); setMode('thinking');
   const sample = await T.useCap('sample');
   if (!sample) { vlog('sys', t('noAgent')); setMode('idle'); return; }
   const convo = [{ role: 'user', content: AGENT_PROMPT() }, { role: 'assistant', content: I.s[R.lang] && R.lang === 'ar' ? 'أنا طَوْق، معك وأسمعك. خذ نفس هادي… وقل لي وش صار؟' : t('greet') }];
@@ -360,7 +376,7 @@ async function agentTurn(text) {
    Tawq keeps the microphone open for the whole time the app is in use.
    Speech is collected; after ~1.4 s of silence it is sent to the agent, which can fill the report and move between screens.
    While Tawq is speaking (and just after) what the mic hears is ignored, so it doesn't answer its own voice. */
-const setMode = (m) => { V.mode = m; if (R.screen === 'voice') render(); else paintVoice(); };
+const setMode = (m) => { V.mode = m; paintVoice(); };
 Object.assign(V, { listen: false, buf: '', live: '', heard: '', said: '', err: '', off: store('tawq.micOff') === true, quietUntil: 0, route: 'agent', noLang: false, timer: null });
 const DLANG = { ar: 'ar', en: 'en' };
 const ERRK = { not_granted: 'micBlocked', unavailable: 'micUnavail', no_dict: 'micBrowser', rate_limited: 'micBusy', upstream_error: 'micFail', hidden: 'tapResume', time_limit: 'tapResume', viewer_stopped: 'micPaused', dismissed: 'tapResume' };
@@ -374,16 +390,43 @@ function voiceStatus() {
   return V.err ? t(ERRK[V.err] || 'micFail') : t('tapAny');
 }
 function paintVoice() {
-  const pill = $('voice-pill'); if (!pill) return;
-  if (R.screen === 'voice') { pill.hidden = true; const o = $('orb'), st = $('orbst'); if (o) o.className = 'orb ' + (V.listen && V.mode === 'idle' ? 'listening' : V.mode); if (st) st.textContent = voiceStatus(); const lv = $('vlive'); if (lv) lv.textContent = (V.buf + ' ' + V.live).trim(); return; }
-  if ($('app').hidden) { pill.hidden = true; return; }
-  pill.hidden = false;
-  const navEl = document.querySelector('#r-screen .r-nav'); const mini = !navEl;
-  pill.style.bottom = mini ? '' : (navEl.offsetHeight + 10) + 'px';
-  const live = (V.buf + ' ' + V.live).trim(), line = V.mode === 'speaking' || V.mode === 'thinking' ? (V.said || '') : (live || V.heard || '');
-  pill.className = 'voice-pill ' + (V.listen ? 'on ' : '') + V.mode + (mini ? ' mini' : '') + (mini && !live && V.mode !== 'speaking' && V.mode !== 'thinking' ? ' quiet' : '');
-  pill.innerHTML = `<button type="button" class="vp-main" data-go="voice"><span class="vp-dot"></span><span class="vp-txt"><b>${esc(mini && line ? (V.mode === 'speaking' || V.mode === 'thinking' ? t('speaking') : t('listeningV')) : voiceStatus())}</b>${line ? `<small dir="auto">${esc(line.length > 70 ? '…' + line.slice(-70) : line)}</small>` : ''}</span></button><button type="button" class="vp-mic" id="vpmic" aria-label="${esc(V.listen ? t('muteMic') : t('unmuteMic'))}">${svg(V.listen ? IC.mic : '<path d="M2 2l20 20"/>' + IC.mic, 18)}</button>`;
+  const sr = $('siri'); if (!sr) return;
+  if ($('app').hidden) { sr.hidden = true; return; }
+  sr.hidden = false;
+  const live = (V.buf + ' ' + V.live).trim(), talking = V.mode === 'speaking' || V.mode === 'thinking';
+  const onVoice = R.screen === 'voice', tab = !!document.querySelector('#r-screen .tabbar');
+  sr.className = 'siri' + (V.listen || V.mode !== 'idle' ? ' on' : '') + ' ' + V.mode + (live ? ' hear' : '') + (onVoice ? ' onvoice' : '') + (tab ? ' tab' : ' corner');
+  $('phone').classList.toggle('darkscr', onVoice);
+  if (onVoice) {
+    const o = $('orb'), st = $('orbst'), lv = $('vlive'), rp = $('vreply');
+    if (o) o.className = 'sorb xl ' + (V.listen && V.mode === 'idle' ? 'listening' : V.mode);
+    if (st) st.textContent = voiceStatus();
+    if (lv) lv.textContent = live || V.heard || '';
+    if (rp) { rp.hidden = !V.said; rp.textContent = V.said || ''; }
+    return;
+  }
+  const recent = Date.now() - (V.heardAt || 0) < 5000;
+  const line = talking ? (V.said || '') : (live || (recent ? V.heard : ''));
+  const dock = $('siri-dock');
+  dock.innerHTML = `${line ? `<div class="snip" dir="auto"><small>${esc(talking ? t('talkT') : t('you'))}</small>${esc(line.length > 140 ? '…' + line.slice(-140) : line)}</div>` : ''}<button type="button" class="sorb ${V.listen ? 'listening' : 'off'} ${V.mode}" id="siri-orb" aria-label="${esc(voiceStatus())}"><i></i>${V.listen || V.mode !== 'idle' ? '' : svg(IC.micoff, 18)}</button>${!V.listen && V.mode === 'idle' && tab ? `<span class="orb-hint">${esc(voiceStatus())}</span>` : ''}`;
 }
+/* orb and edge glow follow the real voice level when ElevenLabs is connected */
+(function levelLoop() {
+  let last = 0;
+  const step = (ts) => {
+    if (ts - last > 50) {
+      last = ts;
+      let lvl = 0;
+      if (V.conv && V.conv.getInputVolume) { try { lvl = Math.max(V.conv.getInputVolume() || 0, (V.conv.getOutputVolume && V.conv.getOutputVolume()) || 0); } catch (e) { lvl = 0; } }
+      else if (V.live) lvl = 0.35 + 0.25 * Math.sin(ts / 140);
+      else if (V.mode === 'speaking') lvl = 0.3 + 0.2 * Math.sin(ts / 180);
+      V.lvl = (V.lvl || 0) * 0.6 + Math.min(1, lvl * 1.6) * 0.4;
+      const ph = document.getElementById('phone'); if (ph) ph.style.setProperty('--lvl', V.lvl.toFixed(3));
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+})();
 /* must run synchronously inside a click/key handler (platform rule for dictation) */
 function armListen(force) {
   if (V.listen || V.mode === 'connecting' || $('app').hidden) return;
@@ -472,13 +515,14 @@ async function doSearch(q) {
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#callgo')) { store('tawq.callAt', Date.now()); V.callMsg = t('callBack'); const m = $('callmsg'); if (m) m.textContent = V.callMsg; return; }
   if (!e.target.closest('#app')) return;
-  { const id = (e.target.closest('button') || {}).id; if (!['vpmic', 'vend', 'orb', 'fmic'].includes(id)) armListen(false); }
+  { const id = (e.target.closest('button') || {}).id; if (!['vpmic', 'vend', 'orb', 'fmic', 'siri-orb'].includes(id)) armListen(false); }
   const b = e.target.closest('button,[data-go]'); if (!b || b.disabled) return;
   if (b.dataset.start) { R.f = blankForm(); R.whereFrom = 'flow'; R.locMsg = ''; go('where'); return; }
   if (b.dataset.go) { syncDetails(); if (b.dataset.go === 'where' && R.screen === 'voice') R.whereFrom = 'voice'; if (b.dataset.go === 'mine' && R.screen !== 'mine') R.track = null; go(b.dataset.go); return; }
   if (b.dataset.track) { R.track = b.dataset.track; go('mine'); return; }
   if (b.dataset.untrack) { R.track = null; render(); return; }
   if (b.id === 'orb') { orbClick(); return; }
+  if (b.id === 'siri-orb') { if (V.listen || V.mode !== 'idle') go('voice'); else armListen(true); return; }
   if (b.id === 'callfill') { fillFromCall(); return; }
   if (b.id === 'vend' || b.id === 'vpmic') { if (V.listen) muteListen(); else armListen(true); return; }
   if (b.id === 'vpin') { R.whereFrom = 'voice'; go('where'); return; }
@@ -522,6 +566,6 @@ window.addEventListener('DOMContentLoaded', () => {
     if (document.activeElement && document.activeElement.id === 'tchatin') { const el = $('tchat'); if (el && r) { el.innerHTML = (r.chat || []).map((m) => `<div class="cm ${m.by}" dir="auto">${esc(m.text)}<time>${T.fmtTime(m.t)}</time></div>`).join(''); el.scrollTop = el.scrollHeight; } return; }
     render();
   });
-  setInterval(() => { if ($('app').hidden || R.screen !== 'mine' || !R.track) return; const r = T.store.get(R.track); const old = document.querySelector('.card.livecard'); if (!r || !r.sim || !old) return; const tmp = document.createElement('div'); tmp.innerHTML = mine(); const nw = tmp.querySelector('.card.livecard'); if (nw) old.replaceWith(nw); }, 3000);
+  setInterval(() => { if ($('app').hidden || R.screen !== 'mine' || !R.track) return; const r = T.store.get(R.track); const old = document.querySelector('.livecard'); if (!r || !r.sim || !old) return; const tmp = document.createElement('div'); tmp.innerHTML = liveCard(r); if (tmp.firstElementChild) old.replaceWith(tmp.firstElementChild); }, 3000);
 });
 }
