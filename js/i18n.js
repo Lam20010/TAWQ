@@ -118,3 +118,8 @@ window.TAWQ_I18N = {
   Object.assign(S.ar, { hostT: 'الصوت يشتغل في نسخة التطبيق المستضافة', hostS: 'معاينة Claude تمنع الميكروفون. في النسخة المستضافة طَوْق (صوت منى من ElevenLabs) يسمعك طول الوقت داخل التطبيق ويعبّي البلاغ وأنت تتكلم.', hostGo: 'افتح تطبيق طَوْق' });
   Object.assign(S.en, { hostT: 'Voice works in the hosted app', hostS: "Claude's preview blocks the microphone. In the hosted app, Tawq (the ElevenLabs Mona voice) listens the whole time inside the app and fills the report while you talk.", hostGo: 'Open the Tawq app' });
 })();
+(function () {
+  const S = window.TAWQ_I18N.s;
+  Object.assign(S.ar, { chatLog: 'المحادثة', tapOrb: 'اضغط على طَوْق' });
+  Object.assign(S.en, { chatLog: 'Conversation', tapOrb: 'Tap Tawq' });
+})();

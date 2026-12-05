@@ -1,1 +1,25 @@
-# TAWQ
+# طَوْق · TAWQ
+
+Maritime search and rescue for Saudi Arabia's Red Sea and Gulf coasts. Capstone project (Lama Aldhalaan).
+
+- **Reporter app** (`/#app`): report a person in the water in under a minute, or just talk to **Tawq**, the ElevenLabs voice agent. Tawq listens the whole time the app is open, calms the caller in Saudi dialect (or English, Urdu, Hindi, Filipino, Bengali, French), fills the report while they speak, moves between screens and sends it.
+- **Rescue portal** (`/#ops`): 3D map of Saudi Arabia, priority queue, IAMSAR-style drift and search planning (wind, current, leeway, sea state, light, camera footprint, POD/POS), and a live simulation of the drones flying the search with YOLO26s detections.
+- Both sides share one live list of reports through the small server in `server.py` (Python standard library only, Server-Sent Events).
+
+## Run locally
+
+```
+python server.py        # http://localhost:8000  (portal)  ·  http://localhost:8000/#app  (reporter app)
+```
+
+## Deploy (Render, free)
+
+Render → **New +** → **Blueprint** → pick this repo. It reads `render.yaml` and starts `python server.py`.
+The voice agent needs the page on HTTPS (Render gives you that) so the browser can use the microphone.
+
+Note: on Render's free plan the disk is temporary, so reports reset to the demo cases when the service restarts.
+
+## Voice agent
+
+ElevenLabs agent `agent_9601m93pzfx4ed4sgrchv1c2ysyp` ("طَوْق – مساعد البلاغات البحرية"), voice Mona. The app passes it client tools:
+`set_location`, `use_my_location`, `set_incident`, `set_details`, `submit_report`, `add_info`, `get_report_status`, `go_to_screen`, and sends it a short context update whenever the person changes screen or the form by hand.
