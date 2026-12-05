@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAWQ Rescue System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="css/portal.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- ================= RESCUE PORTAL ================= -->
+<div id="portal" class="portal" hidden>
+  <aside class="side" aria-label="Portal navigation">
+    <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#58C9F3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg><div><b>TAWQ</b><span lang="ar">طَوْق · فريق الإنقاذ</span></div></div>
+    <nav>
+      <p class="grp">Operations</p>
+      <a href="#ops" data-pg="ops"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+      <a href="#feed" data-pg="feed"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Drone live feed</a>
+      <a href="#cases" data-pg="cases"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Cases<span class="badge" id="nav-new" hidden>0</span></a>
+      <p class="grp">Analytics</p>
+      <a href="#stats" data-pg="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistics</a>
+      <p class="grp">Resources</p>
+      <a href="#fleet" data-pg="fleet"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M8 8l1 1M16 8l-1 1M8 16l1-1M16 16l-1-1"/></svg>Fleet &amp; bases</a>
+      <a href="#voice" data-pg="voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Tawq voice agent</a>
+    </nav>
+    <div class="side-foot">
+      <a class="to-app" href="#app">Open reporter app</a>
+      <span class="conn" data-conn><i></i><span>Connecting…</span></span>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="top-q" type="search" placeholder="Search case, place, beach or port…" aria-label="Search cases and places" autocomplete="off"><div id="top-res" class="dropdown"></div></div>
+      <div class="top-r">
+        <span class="clock mono" id="clock">--:--</span>
+        <button class="icon-btn" id="bell" type="button" aria-label="Alerts"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot-n" id="bell-n" hidden></span></button>
+        <div class="me"><span class="av">OP</span><div><b>Operations room</b><small>Border Guard · Western sector</small></div></div>
+      </div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section id="pg-ops" class="page">
+      <div class="kpis" id="kpis"></div>
+      <div class="ops-grid">
+        <div class="card map-card">
+          <div class="card-h"><h2>Real-time operations map</h2><span class="live"><i></i>LIVE</span>
+            <div class="map-tools">
+              <div class="seg" role="group" aria-label="Map view"><button type="button" data-v="2d">2D</button><button type="button" data-v="3d" aria-pressed="true">3D</button></div>
+              <div class="seg" role="group" aria-label="Imagery"><button type="button" data-img="night" aria-pressed="true">Night</button><button type="button" data-img="natural">Relief</button></div>
+              <button type="button" class="tbtn" id="lyr-prob" aria-pressed="true">Probability</button>
+              <button type="button" class="tbtn" id="pick-lkp" aria-pressed="false">Set LKP</button>
+              <button type="button" class="tbtn" id="fit-ksa">Saudi Arabia</button>
+            </div>
+          </div>
+          <div class="map-box"><div id="map"></div>
+            <div class="legend"><span><i class="lv critical"></i>Critical</span><span><i class="lv high"></i>High</span><span><i class="lv medium"></i>Medium</span><span><i class="lv low"></i>Low</span><span><i class="dr"></i>Drone</span><span><i class="ar"></i>Search area</span><span><i class="pr"></i>Probability</span></div>
+            <div class="alert-banner" id="alert" hidden></div>
+          </div>
+        </div>
+        <div class="col-r">
+          <div class="card" id="cond-card"></div>
+          <div class="card" id="missions-card"><div class="card-h"><h2>Active missions</h2><span class="pill-live">LIVE</span></div><div id="missions"></div></div>
+          <div class="card queue-card"><div class="card-h"><h2>Priority queue</h2><span class="sub" id="q-count"></span></div><div class="chips" id="chips"></div><div id="queue" class="qlist"></div></div>
+        </div>
+      </div>
+      <div class="ops-row2">
+        <div class="card" id="case-card"></div>
+        <div class="card" id="plan-card"></div>
+        <div class="card feed-mini"><div class="card-h"><h2>Drone live feed</h2><a href="#feed" class="link">Open console</a></div><div class="feed-wrap"><canvas id="feed-mini" aria-label="Simulated drone camera"></canvas></div><div class="feed-meta" id="feed-mini-meta">No drone in the air.</div></div>
+      </div>
+      <div class="ops-row3">
+        <div class="card"><div class="card-h"><h2>Detections</h2><span class="sub">YOLO26s · threshold 0.50</span></div><div id="det-log" class="log"></div></div>
+        <div class="card"><div class="card-h"><h2>Recent activity</h2><span class="sub" id="act-n"></span></div><div id="activity" class="log"></div></div>
+      </div>
+    </section>
+
+    <!-- DRONE FEED (console) -->
+    <section id="pg-feed" class="page" hidden>
+      <div class="console">
+        <div class="c-rail" id="c-rail"></div>
+        <div class="c-main">
+          <div class="c-view"><canvas id="feed-big" aria-label="Simulated drone camera, live"></canvas></div>
+          <div class="c-bottom">
+            <div class="c-panel"><div class="c-seg"><button type="button" id="sim-play">Pause</button><select id="sim-speed" aria-label="Simulation speed"><option value="1">1× real time</option><option value="10">10×</option><option value="30">30×</option><option value="60">60×</option></select><button type="button" id="sim-rtb">Return to base</button></div><div class="c-mini-map" id="c-minimap"></div></div>
+            <div class="c-panel c-stats" id="c-stats"></div>
+            <div class="c-panel c-compass"><svg id="compass" viewBox="0 0 200 200" role="img" aria-label="Heading"></svg><span class="mono" id="c-coord"></span></div>
+          </div>
+        </div>
+        <div class="c-side">
+          <div class="c-panel" id="c-drone"></div>
+          <div class="c-panel"><h3>Detections this flight</h3><div id="c-dets" class="log"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CASES -->
+    <section id="pg-cases" class="page" hidden>
+      <div class="card"><div class="card-h"><h2>All cases</h2><div class="map-tools"><input id="case-q" type="search" placeholder="Filter…" aria-label="Filter cases"><select id="case-st" aria-label="Status filter"><option value="">All statuses</option><option value="active">Active</option><option value="found">Found</option><option value="closed">Closed</option></select></div></div>
+        <div class="scroll"><table class="tbl" id="case-tbl"><thead><tr><th>Case</th><th>Priority</th><th>Incident</th><th>Place</th><th>Language</th><th>Channel</th><th>Status</th><th>Reported</th></tr></thead><tbody></tbody></table></div></div>
+    </section>
+
+    <!-- STATS -->
+    <section id="pg-stats" class="page" hidden>
+      <div class="kpis" id="stat-kpis"></div>
+      <div class="stats-grid">
+        <div class="card"><div class="card-h"><h2>Reports per day</h2><span class="sub">last 14 days</span></div><div class="fig" style="height:220px"><svg id="ch-trend"></svg></div></div>
+        <div class="card"><div class="card-h"><h2>Distribution by incident</h2></div><div class="donut-wrap"><div class="fig" style="height:190px"><svg id="ch-donut"></svg></div><div id="ch-donut-l" class="legend-list"></div></div></div>
+        <div class="card"><div class="card-h"><h2>Report → drone launch</h2><span class="sub">minutes</span></div><div class="fig" style="height:200px"><svg id="ch-resp"></svg></div></div>
+        <div class="card"><div class="card-h"><h2>Languages &amp; channels</h2></div><div id="ch-lang" class="bars"></div><h3 class="mini">Channel</h3><div id="ch-chan" class="bars"></div></div>
+        <div class="card"><div class="card-h"><h2>Reports by hour of day</h2></div><div class="fig" style="height:180px"><svg id="ch-hour"></svg></div></div>
+        <div class="card"><div class="card-h"><h2>Outcomes</h2></div><div id="ch-out" class="bars"></div></div>
+      </div>
+    </section>
+
+    <!-- FLEET -->
+    <section id="pg-fleet" class="page" hidden>
+      <div class="fleet" id="fleet"></div>
+    </section>
+
+    <!-- VOICE -->
+    <section id="pg-voice" class="page" hidden>
+      <div class="voice-grid">
+        <div class="card" id="el-card"></div>
+        <div class="card"><div class="card-h"><h2>Calls received by the voice agent</h2><div class="map-tools"><label class="sw"><input type="checkbox" id="el-auto"> Auto-import every minute</label><button class="btn primary" type="button" id="el-import">Import calls</button></div></div><div id="el-list" class="log"><p class="muted">Reads finished calls from your ElevenLabs account through the ElevenLabs connector, with the report fields the agent extracted. Each call can become a case in one click.</p></div></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ================= REPORTER APP ================= -->
+<div id="app" class="app-stage" hidden>
+  <a class="back-portal" href="#ops">Rescue portal</a>
+  <div class="phone" id="phone" lang="ar" dir="rtl"><div id="r-screen" class="r-screen"></div><div id="voice-pill" class="voice-pill" hidden></div></div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/elevenlabs-client.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script src="js/map3d.js"></script>
+<script src="js/portal.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
