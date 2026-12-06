@@ -284,7 +284,11 @@ const ACT = {
   async submit_report({ language } = {}) {
     const f = R.f;
     if (!f.event) return { ok: false, error: 'incident type missing — call set_incident first' };
-    if (f.lat == null) return { ok: false, error: 'location missing — call set_location or use_my_location first' };
+    if (f.lat == null) {
+      // no place yet: use the phone's position so the report goes out now (the place can be refined after)
+      try { const p = await Promise.race([T.locate(), new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 4000))]); Object.assign(f, { lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), radius: Math.max(500, Math.min(5000, Math.round(p.acc || 500))), locSource: 'gps', locText: 'GPS' }); }
+      catch (e) { return { ok: false, error: 'location missing — ask only: where exactly? (beach, town, port or landmark)' }; }
+    }
     const rep = await createReport(language || R.lang, V.backend === 'eleven' ? 'voice' : 'agent');
     V.reportId = rep.id; if (R.screen === 'voice') render();
     return { ok: true, report_id: rep.id, status: 'received — the rescue team sees it now' };
@@ -304,7 +308,7 @@ const ACT = {
 async function createReport(lang, channel) {
   const f = R.f;
   let parsed = { event: f.event };
-  if (f.text.trim() && !f.summary) parsed = await T.parseReport(f.text, { event: f.event, people: f.people, flotation: f.flTouched ? f.flotation : undefined, minutes: f.minutes ?? undefined });
+  if (channel !== 'voice' && f.text.trim() && !f.summary) parsed = await T.parseReport(f.text, { event: f.event, people: f.people, flotation: f.flTouched ? f.flotation : undefined, minutes: f.minutes ?? undefined });
   const p = { ...parsed, event: f.event, people: f.people, flotation: f.flTouched ? f.flotation : (parsed.flotation ?? null), vulnerable: f.vulnerable || parsed.vulnerable, last_seen_minutes_ago: f.minutes ?? parsed.last_seen_minutes_ago ?? null, summary_en: f.summary || parsed.summary_en || (T.EVENTS[f.event] || T.EVENTS.other).label + ' reported via app', reference_objects: f.refs || parsed.reference_objects, location_text: f.locText || parsed.location_text, language: lang };
   const transcript = V.log.filter((m) => m.role === 'user').map((m) => m.text).join('\n');
   const rep = T.buildReport(p, { channel, lang, text: f.text || transcript, lat: f.lat, lon: f.lon, contact: f.contact, radius: f.radius, locSource: f.locSource || 'pin' });
