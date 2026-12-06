@@ -13,11 +13,11 @@ const IC = {
   wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/>', wave: '<path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>', temp: '<path d="M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', current: '<path d="M4 12h12M12 6l6 6-6 6"/>'
 };
 const ico = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || IC.other}</svg>`;
-const LVC = { critical: '#FF6B6B', high: '#F5C542', medium: '#58C9F3', low: '#BDE5FF' };
+const LVC = { critical: '#C8472C', high: '#F8DE3C', medium: '#105EDD', low: '#FEFEFE' };
 const evLabel = (r) => (T.EVENTS[r.event] || T.EVENTS.other).label;
 
 /* ---------- routing ---------- */
-const PAGES = ['ops', 'fly', 'feed', 'cases', 'stats', 'fleet', 'voice'];
+const PAGES = ['ops', 'fly', 'cases', 'stats', 'fleet', 'voice'];
 function route() {
   const h = (location.hash || '#ops').slice(1);
   const isApp = h === 'app';
@@ -29,7 +29,6 @@ function route() {
   document.querySelectorAll('.side nav a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.pg === P.page) || a.removeAttribute('aria-current'));
   document.querySelectorAll('.side nav a').forEach((a) => { if (a.dataset.pg === P.page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (P.page === 'ops' && P.map) setTimeout(() => P.map.resize(), 30);
-  if (P.page === 'feed') { ensureMiniMap(); setTimeout(() => P.mini && P.mini.resize(), 30); }
   if (window.TAWQ_FLY) { if (P.page === 'fly') window.TAWQ_FLY.show(P.sel); else window.TAWQ_FLY.hide(); }
   renderAll(P.list);
 }
@@ -56,7 +55,7 @@ function initMap() {
     m.addLayer({ id: 'trail', type: 'line', source: 'trail', paint: { 'line-color': '#58C9F3', 'line-width': 1.6, 'line-opacity': 0.9 } });
     T.ensureSource(m, 'cases', T.FC([]));
     m.addLayer({ id: 'cases-halo', type: 'circle', source: 'cases', paint: { 'circle-radius': ['case', ['get', 'sel'], 22, 14], 'circle-color': ['get', 'c'], 'circle-opacity': 0.18, 'circle-pitch-alignment': 'map' } });
-    m.addLayer({ id: 'cases-core', type: 'circle', source: 'cases', paint: { 'circle-radius': ['case', ['get', 'sel'], 8, 6], 'circle-color': ['get', 'c'], 'circle-stroke-color': ['case', ['get', 'sel'], '#ffffff', '#061826'], 'circle-stroke-width': 2.5, 'circle-opacity': ['case', ['get', 'act'], 1, 0.45] } });
+    m.addLayer({ id: 'cases-core', type: 'circle', source: 'cases', paint: { 'circle-radius': ['case', ['get', 'sel'], 8, 6], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#0B3075', 'circle-stroke-width': ['case', ['get', 'sel'], 4, 2.5], 'circle-opacity': ['case', ['get', 'act'], 1, 0.45] } });
     m.on('click', 'cases-core', (e) => { const f = e.features && e.features[0]; if (f) select(f.properties.id, true); });
     m.on('mouseenter', 'cases-core', () => (m.getCanvas().style.cursor = 'pointer'));
     m.on('mouseleave', 'cases-core', () => (m.getCanvas().style.cursor = P.picking ? 'crosshair' : ''));
@@ -125,7 +124,7 @@ function renderCond(r) {
     <div class="cond">${ico('wind', 22)}<div><b>${c.windKt} kt</b><small>Wind from ${T.dirName(c.windFrom)} · BF ${bf}</small></div></div>
     <div class="cond">${ico('current', 22)}<div><b>${c.curKn} kn</b><small>Current to ${T.dirName(c.curTo)}</small></div></div>
     <div class="cond">${ico('temp', 22)}<div><b>${c.waterC} °C</b><small>Water · ${esc(T.survival(c.waterC).split(' (')[0])}</small></div></div>
-    <div class="cond">${ico('drone', 22)}<div><b style="color:${flyOk ? '#5fe0b5' : '#FF6B6B'}">${flyOk ? 'Fly' : 'No-fly'}</b><small>Drone limit 30 kt</small></div></div>
+    <div class="cond">${ico('drone', 22)}<div><b style="color:${flyOk ? '#1E8A55' : '#C8472C'}">${flyOk ? 'Fly' : 'No-fly'}</b><small>Drone limit 30 kt</small></div></div>
   </div>
   <p class="fine">Waves ${T.waveHeight(c.windKt)} m · ${T.BF_NAME[bf]} · ${light}</p>
   ${r && r.lat != null ? `<details class="more" data-more="cond" ${P.more && P.more.cond ? 'open' : ''}><summary>Edit observed conditions</summary><form class="edit-cond" id="cond-form"><label>Wind kt<input name="windKt" type="number" min="0" max="80" value="${c.windKt}"></label><label>From °<input name="windFrom" type="number" min="0" max="359" step="5" value="${c.windFrom}"></label><label>Visibility km<input name="visKm" type="number" min="0" max="30" step="0.5" value="${c.visKm}"></label><label>Current kn<input name="curKn" type="number" min="0" max="5" step="0.1" value="${c.curKn}"></label><label>To °<input name="curTo" type="number" min="0" max="359" step="5" value="${c.curTo}"></label><label>Water °C<input name="waterC" type="number" min="0" max="36" step="0.5" value="${c.waterC}"></label></form><p class="fine">Typical values for the area and month until you enter observed ones; they feed drift, sea state and detection odds.</p></details>` : ''}`;
@@ -211,9 +210,20 @@ function renderKpis(list) {
   const med = times.length ? times[Math.floor(times.length / 2)] : null;
   const found = list.filter((r) => r.status === 'found' && Date.now() - r.createdAt < 864e5).length;
   const k = [['crit', '#FF6B6B', act.length, 'Active cases', `${crit} critical`], ['alert', '#F5C542', act.filter((r) => r.status === 'new').length, 'Awaiting review', 'confirm to dispatch'], ['drone', '#58C9F3', `${air}/${T.FLEET.length}`, 'Drones airborne', `${T.BASES.length} bases`], ['clock', '#2FA0C6', med == null ? '–' : Math.round(med) + 'm', 'Report → launch', 'median'], ['life', '#5fe0b5', found, 'Found today', 'last 24 h']];
-  $('kpis').innerHTML = k.slice(0, 4).map(([i, c, v, l, n]) => `<div class="kpi"><span class="ki" style="color:${c};background:${c}1f">${ico(i, 20)}</span><div><b>${v}</b><small>${l}</small><br><em>${n}</em></div></div>`).join('');
+  const SH = { crit: 'dia', alert: 'tri', drone: 'dot', clock: 'sq', life: 'sq' };
+  $('kpis').innerHTML = k.slice(0, 4).map(([i, c, v, l, n]) => `<div class="kpi edge ruler"><div class="kh">${l}<i class="shp ${SH[i] || 'sq'}" aria-hidden="true"></i></div><b>${v}</b><small>${n}</small></div>`).join('');
   const nn = act.filter((r) => r.status === 'new').length;
   $('nav-new').hidden = !nn; $('nav-new').textContent = nn; $('bell-n').hidden = !nn;
+}
+/* page head line (date, time, sea state at the selected case) and the critical banner */
+function renderDeck(list, r) {
+  const c = r && r.lat != null ? condOf(r) : T.defaultConditions(21.5, 39), d = new Date(), f = (o) => d.toLocaleString('en-GB', { timeZone: 'Asia/Riyadh', ...o });
+  const where = r && r.lat != null ? (r.locText || r.id) : 'Jeddah';
+  $('deck-line').textContent = `${f({ weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })} · ${f({ hour: '2-digit', minute: '2-digit', hour12: false })} AST · ${where}: sea state ${T.beaufort(c.windKt)}, wind ${T.dirName(c.windFrom)} ${c.windKt} kn`;
+  const b = $('crit-banner'), crit = list.filter((x) => T.ACTIVE(x) && x.level === 'critical' && !x.sim).sort((a, z) => z.score - a.score)[0];
+  if (!crit) { b.hidden = false; b.className = 'crit-banner calm'; b.innerHTML = '<i aria-hidden="true"></i><p>Every critical case has drones searching or a unit on the way.</p>'; return; }
+  b.hidden = false; b.className = 'crit-banner';
+  b.innerHTML = `<i aria-hidden="true"></i><p>CRITICAL · ${esc((T.EVENTS[crit.event] || T.EVENTS.other).label)} — ${esc(crit.id)}, ${esc(crit.locText || 'position unknown')}, ${crit.people} ${crit.people > 1 ? 'people' : 'person'}${crit.flotation === false ? ', no life jacket' : ''} · no drones searching yet</p><button type="button" class="btn" data-open="${esc(crit.id)}">Open case</button>`;
 }
 function renderChips(list) {
   const counts = {}; list.filter(T.ACTIVE).forEach((r) => (counts[r.event] = (counts[r.event] || 0) + 1));
@@ -323,7 +333,7 @@ let lastGeo = 0, lastPanels = 0;
 function tick(force) {
   const now = performance.now();
   if (P.ready && (force || now - lastGeo > 250)) { lastGeo = now; updateSimLayers(); }
-  if (force || now - lastPanels > 2000) { lastPanels = now; if (P.page === 'ops') { renderMissions(P.list); renderKpis(P.list); } if (P.page === 'feed') renderConsole(); }
+  if (force || now - lastPanels > 2000) { lastPanels = now; if (P.page === 'ops') { renderMissions(P.list); renderKpis(P.list); } }
   drawFeeds();
   $('clock').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   requestAnimationFrame(() => tick(false));
@@ -631,12 +641,11 @@ function renderAll(list) {
   if (!P.sel) { const top = list.filter(T.ACTIVE).sort((a, b) => (b.sim ? 1 : 0) - (a.sim ? 1 : 0) || b.score - a.score)[0]; if (top) P.sel = top.id; }
   const r = P.sel ? list.find((x) => x.id === P.sel) : null;
   renderKpis(list);
-  if (P.page === 'ops') { renderChips(list); renderQueue(list); renderMissions(list); renderCase(r); renderCond(r); renderPlan(r); renderActivity(list); renderDetLog(); drawStatic(); }
+  if (P.page === 'ops') { renderDeck(list, r); renderChips(list); renderQueue(list); renderMissions(list); renderCase(r); renderCond(r); renderPlan(r); renderActivity(list); renderDetLog(); drawStatic(); }
   if (P.page === 'cases') renderCases(list);
   if (P.page === 'stats') renderStats(list);
   if (P.page === 'fleet') renderFleet(list);
   if (P.page === 'voice') renderVoice();
-  if (P.page === 'feed') renderConsole();
   if (window.TAWQ_FLY) window.TAWQ_FLY.update(list, P.sel);
 }
 function renderDetLog() {
@@ -647,7 +656,8 @@ function renderDetLog() {
   $('det-log').innerHTML = items.slice(0, 40).map(({ r, e }) => `<div class="row"><time>T+${T.fmtDur(e.t)}</time><span class="tag ${e.fp ? 'f' : e.cls === 'swimmer' ? 't' : 'o'}">${esc(e.cls)} ${e.conf.toFixed(2)}</span><span class="mono">${esc(e.drone)}</span><span>${e.fp ? 'rejected — below threshold' : e.cls === 'swimmer' ? (e.conf >= r.sim.p.thr ? 'swimmer candidate' : 'weak swimmer signal') : 'reference object'} · ${esc(r.id)}</span></div>`).join('') || '<p class="muted">No detections yet. Detections from the drones’ cameras appear here.</p>';
 }
 
-T.portal = { simCtl: (r, op, val) => simCtl(r, op, val), select: (id) => select(id), get sel() { return P.sel; } };
+T.portal = { simCtl: (r, op, val) => simCtl(r, op, val), select: (id) => select(id), get sel() { return P.sel; },
+  planFor: (r) => (r && r.lat != null ? (() => { const i = planInputs(r); return { i, pl: T.plan(i), c: condOf(r) }; })() : null) };
 window.addEventListener('DOMContentLoaded', () => {
   initMap();
   $('chips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; P.filter = b.dataset.k; renderAll(P.list); });
@@ -655,7 +665,6 @@ window.addEventListener('DOMContentLoaded', () => {
   $('missions').addEventListener('click', (e) => { const b = e.target.closest('.mission'); if (b) select(b.dataset.id); });
   $('case-tbl').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) { location.hash = '#ops'; setTimeout(() => select(tr.dataset.id), 60); } });
   $('case-q').oninput = () => renderCases(P.list); $('case-st').onchange = () => renderCases(P.list);
-  $('c-rail').addEventListener('click', (e) => { const b = e.target.closest('[data-dr]'); if (!b) return; P.feedDrone = b.dataset.dr; P.sel = b.dataset.case; renderConsole(); });
   $('el-import').onclick = () => elImport(false);
   $('el-list').addEventListener('click', (e) => { const b = e.target.closest('[data-el]'); if (b) { b.disabled = true; elCreate(+b.dataset.el); } });
   $('el-auto').onchange = (e) => { clearInterval(P.elTimer); if (e.target.checked) { elImport(true); P.elTimer = setInterval(() => elImport(true), 60000); } };
@@ -666,6 +675,7 @@ window.addEventListener('DOMContentLoaded', () => {
     else { const p = P.topPlaces[+b.dataset.pl]; location.hash = '#ops'; setTimeout(() => P.map.flyTo({ center: [p.lo, p.la], zoom: p.kind === 'town' ? 10.5 : 12, pitch: P.view === '3d' ? 55 : 0, duration: 1500 }), 60); }
   });
   $('bell').onclick = () => { const r = P.list.filter((x) => x.status === 'new').sort((a, b) => b.score - a.score)[0]; if (r) { location.hash = '#ops'; select(r.id); } };
+  $('crit-banner').addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) { select(b.dataset.open); document.getElementById('case-card').scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
   T.store.on(renderAll);
   T.onNewReport = (r) => !$('portal').hidden && T.toast(`New report ${r.id} — ${(T.EVENTS[r.event] || T.EVENTS.other).label}${r.locText ? ' · ' + r.locText : ''}`);
   const ro = new ResizeObserver(() => { if (P.page === 'stats') renderStats(P.list); });
