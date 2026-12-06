@@ -42,9 +42,9 @@ function home() {
     <button type="button" class="sos" data-start="1"><span class="sos-ic">${svg(IC.sos, 30)}</span><span class="ct"><b>${esc(t('reportBtn'))}</b><small>${esc(t('reportS'))}</small></span><span class="cchev">${svg(IC.chev, 18)}</span></button>
     <button type="button" class="tawqcard" data-go="voice"><span class="sorb sm ${V.listen ? 'on' : ''}" aria-hidden="true"><i></i></span><span class="ct"><b>${esc(t('talkT'))}</b><small>${esc(t('talkS'))}</small></span><span class="tc-state">${esc(V.listen ? t('listeningV') : t('tapSpeak'))}</span></button>
     <div class="group">
-      ${row({ attrs: 'data-go="mine"', icon: IC.list, bg: '#2FA0C6', title: t('navMine'), sub: last ? `${last.id} · ${t('st_' + last.status)}` : t('none'), value: R.mine.length ? String(R.mine.length) : '' })}
+      ${row({ attrs: 'data-go="mine"', icon: IC.list, bg: '#FFB000', title: t('navMine'), sub: last ? `${last.id} · ${t('st_' + last.status)}` : t('none'), value: R.mine.length ? String(R.mine.length) : '' })}
       ${row({ tag: 'a', attrs: 'href="tel:911"', icon: IC.phone, bg: '#E5484D', title: '911', sub: t('emerg') })}
-      ${row({ tag: 'a', attrs: 'href="tel:994"', icon: IC.phone, bg: '#1C4E75', title: '994', sub: 'Border Guard · حرس الحدود' })}
+      ${row({ tag: 'a', attrs: 'href="tel:994"', icon: IC.phone, bg: '#1d1606', title: '994', sub: 'Border Guard · حرس الحدود' })}
     </div>
     <p class="footnote">${esc(t('live'))}</p>
   </div></div>${nav('home')}`;

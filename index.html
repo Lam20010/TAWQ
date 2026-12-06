@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="stylesheet" href="css/portal.css">
+<link rel="stylesheet" href="css/portal-glass.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -46,34 +47,28 @@
       <div class="kpis" id="kpis"></div>
       <div class="ops-grid">
         <div class="card map-card">
-          <div class="card-h"><h2>Real-time operations map</h2><span class="live"><i></i>LIVE</span>
+          <div class="card-h"><h2>Operations map</h2><span class="live"><i></i>LIVE</span>
             <div class="map-tools">
               <div class="seg" role="group" aria-label="Map view"><button type="button" data-v="2d">2D</button><button type="button" data-v="3d" aria-pressed="true">3D</button></div>
-              <div class="seg" role="group" aria-label="Imagery"><button type="button" data-img="night" aria-pressed="true">Night</button><button type="button" data-img="natural">Relief</button></div>
               <button type="button" class="tbtn" id="lyr-prob" aria-pressed="true">Probability</button>
-              <button type="button" class="tbtn" id="pick-lkp" aria-pressed="false">Set LKP</button>
+              <button type="button" class="tbtn" id="pick-lkp" aria-pressed="false">Set last-seen point</button>
               <button type="button" class="tbtn" id="fit-ksa">Saudi Arabia</button>
             </div>
           </div>
           <div class="map-box"><div id="map"></div>
-            <div class="legend"><span><i class="lv critical"></i>Critical</span><span><i class="lv high"></i>High</span><span><i class="lv medium"></i>Medium</span><span><i class="lv low"></i>Low</span><span><i class="dr"></i>Drone</span><span><i class="ar"></i>Search area</span><span><i class="pr"></i>Probability</span></div>
+            <div class="legend"><span><i class="lv critical"></i>Critical</span><span><i class="lv high"></i>High</span><span><i class="lv medium"></i>Medium</span><span><i class="lv low"></i>Low</span><span><i class="dr"></i>Drone</span><span><i class="ar"></i>Search area</span></div>
             <div class="alert-banner" id="alert" hidden></div>
           </div>
         </div>
         <div class="col-r">
-          <div class="card" id="cond-card"></div>
-          <div class="card" id="missions-card"><div class="card-h"><h2>Active missions</h2><span class="pill-live">LIVE</span></div><div id="missions"></div></div>
           <div class="card queue-card"><div class="card-h"><h2>Priority queue</h2><span class="sub" id="q-count"></span></div><div class="chips" id="chips"></div><div id="queue" class="qlist"></div></div>
+          <div class="card" id="missions-card"><div class="card-h"><h2>Drones in the air</h2><span class="pill-live">LIVE</span></div><div id="missions"></div></div>
         </div>
       </div>
       <div class="ops-row2">
         <div class="card" id="case-card"></div>
         <div class="card" id="plan-card"></div>
-        <div class="card feed-mini"><div class="card-h"><h2>Drone live feed</h2><a href="#feed" class="link">Open console</a></div><div class="feed-wrap"><canvas id="feed-mini" aria-label="Simulated drone camera"></canvas></div><div class="feed-meta" id="feed-mini-meta">No drone in the air.</div></div>
-      </div>
-      <div class="ops-row3">
-        <div class="card"><div class="card-h"><h2>Detections</h2><span class="sub">YOLO26s · threshold 0.50</span></div><div id="det-log" class="log"></div></div>
-        <div class="card"><div class="card-h"><h2>Recent activity</h2><span class="sub" id="act-n"></span></div><div id="activity" class="log"></div></div>
+        <div class="card" id="cond-card"></div>
       </div>
     </section>
 
