@@ -56,15 +56,15 @@
 @media (prefers-reduced-motion:reduce){.ag-live i,.ag-live i::after{animation:none!important}}
 
 /* always-visible voice bar (like the reporter app) */
-.ag-dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:59;display:flex;align-items:center;gap:6px;max-width:min(620px,calc(100vw - 230px));padding:6px;border-radius:999px;
-  background:rgba(240,248,255,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 36px -14px rgba(15,47,76,.55)}
-.ag-dock-go{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px 0 6px;border:0;background:none;cursor:pointer;color:#0f2f4c;text-align:start;min-width:0}
+.ag-dock{position:relative;flex:0 1 380px;min-width:0;display:flex;align-items:center;gap:6px;padding:3px;border-radius:999px;
+  background:rgba(240,248,255,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.95);box-shadow:0 6px 18px -10px rgba(15,47,76,.45)}
+.ag-dock-go{display:flex;align-items:center;gap:9px;min-height:38px;flex:1;padding:0 10px 0 2px;border:0;background:none;cursor:pointer;color:#0f2f4c;text-align:start;min-width:0}
 .ag-dock-go span{display:flex;flex-direction:column;min-width:0}
-.ag-dock-go b{font:600 13.5px "IBM Plex Sans Arabic",sans-serif;white-space:nowrap}
-.ag-dock-go em{font:500 12.5px "IBM Plex Sans Arabic",sans-serif;font-style:normal;color:#55728d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:440px}
+.ag-dock-go b{overflow:hidden;text-overflow:ellipsis;font:600 13px "IBM Plex Sans Arabic",sans-serif;white-space:nowrap}
+.ag-dock-go em{font:500 12.5px "IBM Plex Sans Arabic",sans-serif;font-style:normal;color:#55728d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ag-dock-go em:empty{display:none}
 .ag-dock-go em[data-who=user]{color:#1f6fae}
-.ag-orb{width:38px;height:38px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff 0,#9fd6f5 35%,#1f8fd6 75%);box-shadow:0 0 0 0 rgba(31,143,214,.5)}
+.ag-orb{width:32px;height:32px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff 0,#9fd6f5 35%,#1f8fd6 75%);box-shadow:0 0 0 0 rgba(31,143,214,.5)}
 .ag-dock[data-mode=off] .ag-orb{background:radial-gradient(circle at 35% 30%,#fff 0,#c9d7e3 40%,#8aa6bd 80%)}
 .ag-dock[data-mode=listening] .ag-orb{animation:agp2 1.8s ease-in-out infinite}
 .ag-dock[data-mode=speaking] .ag-orb{animation:agsp .45s ease-in-out infinite alternate}
@@ -72,15 +72,10 @@
 .ag-dock[data-mode=speaking]{box-shadow:0 0 0 3px rgba(31,143,214,.35),0 14px 36px -14px rgba(15,47,76,.55)}
 @keyframes agp2{0%,100%{box-shadow:0 0 0 0 rgba(31,143,214,.45)}50%{box-shadow:0 0 0 10px rgba(31,143,214,0)}}
 @keyframes agsp{from{transform:scale(.88)}to{transform:scale(1.08)}}
-.ag-dock-x{width:44px;height:44px;border-radius:50%;border:1px solid rgba(15,47,76,.12);background:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
+.ag-dock-x{width:36px;height:36px;border-radius:50%;border:1px solid rgba(15,47,76,.12);background:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
 .ag-dock-x svg{width:19px;height:19px;stroke:#0f2f4c;fill:none;stroke-width:1.8}
 .ag-dock:not([data-mode=off]) .ag-dock-x{background:#1f8fd6;border-color:#1f8fd6}.ag-dock:not([data-mode=off]) .ag-dock-x svg{stroke:#fff}
 .ag-dock-go:focus-visible,.ag-dock-x:focus-visible{outline:2px solid #1f8fd6;outline-offset:2px}
-@media (max-width:760px){.ag-dock{left:10px;right:84px;transform:none;max-width:none}.ag-dock-go em{max-width:none}}
+@media (max-width:760px){.ag-dock{flex:1 1 100%;order:3}}
 @media (prefers-reduced-motion:reduce){.ag-orb{animation:none!important}}
 
-/* on the 3D view the flight-control panel owns the bottom: move the voice bar to the top-centre */
-body.on-fly .ag-dock{bottom:auto;top:178px;max-width:min(520px,calc(100vw - 900px))}
-body.on-fly .ag-dock-go em{max-width:320px}
-@media (max-width:1300px){body.on-fly .ag-dock{max-width:min(460px,calc(100vw - 120px))}}
-@media (max-width:1100px){body.on-fly .ag-dock{top:auto;bottom:18px}}
