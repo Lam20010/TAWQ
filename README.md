@@ -1,6 +1,6 @@
 # طَوْق · TAWQ
 
-Maritime search and rescue for Saudi Arabia's Red Sea and Gulf coasts. Capstone project (Lama Aldhalaan).
+Maritime search and rescue for Saudi Arabia's Red Sea and Gulf coasts. Capstone project (Lama Aldhalaan and).
 
 - **Reporter app** (`/#app`): report a person in the water in under a minute, or just talk to **Tawq**, the ElevenLabs voice agent. Tawq listens the whole time the app is open, calms the caller in Saudi dialect (or English, Urdu, Hindi, Filipino, Bengali, French), fills the report while they speak, moves between screens and sends it.
 - **Rescue portal** (`/#ops`): 3D map of Saudi Arabia, priority queue, IAMSAR-style drift and search planning (wind, current, leeway, sea state, light, camera footprint, POD/POS), and a live simulation of the drones flying the search with YOLO26s detections.
