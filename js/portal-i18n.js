@@ -4,7 +4,7 @@
 (function () {
   const AR = {
     // shell
-    'TAWQ': 'طَوْق', 'Operations': 'العمليات', 'Dashboard': 'لوحة القيادة', 'Drone live feed': 'بث الدرون المباشر', 'Cases': 'البلاغات', 'Analytics': 'التحليلات',
+    'TAWQ': 'طَوْق', 'Operations': 'العمليات', 'Dashboard': 'لوحة القيادة', 'Drone live feed': 'بث الدرون المباشر', '3D drone view': 'عرض الدرون ثلاثي الأبعاد', 'View in 3D': 'عرض ثلاثي الأبعاد', 'Overview': 'نظرة عامة', 'Free': 'تجوّل حر', '3rd person': 'منظور خارجي', '1st person': 'كاميرا الدرون', 'Google 3D': 'جوجل ثلاثي الأبعاد', 'Basic 3D map': 'خريطة ثلاثية أساسية', 'Camera tilt': 'ميل الكاميرا', 'No drone mission running': 'لا توجد مهمة درون جارية', 'Go to Dashboard': 'اذهب للوحة القيادة', 'Turn on Google 3D': 'شغّل جوجل ثلاثي الأبعاد', 'Use Google 3D': 'استخدم جوجل ثلاثي الأبعاد', 'Not now': 'ليس الآن', 'Loading Google 3D…': 'جارٍ تحميل جوجل ثلاثي الأبعاد…', 'Select a case on the Dashboard and press “Launch drone search”. The flight appears here in 3D.': 'اختر بلاغاً من لوحة القيادة واضغط «أطلق بحث الدرون». ستظهر الرحلة هنا بالأبعاد الثلاثية.', 'Cases': 'البلاغات', 'Analytics': 'التحليلات',
     'Statistics': 'الإحصاءات', 'Resources': 'الموارد', 'Fleet & bases': 'الأسطول والقواعد', 'Tawq voice agent': 'وكيل طَوْق الصوتي', 'Open reporter app': 'افتح تطبيق المبلّغ',
     'Connecting…': 'جارٍ الاتصال…', 'Live · shared': 'مباشر · مشترك', 'Reconnecting…': 'إعادة الاتصال…', 'Operations room': 'غرفة العمليات', 'Border Guard · Western sector': 'حرس الحدود · القطاع الغربي',
     'Search case, place, beach or port…': 'ابحث عن بلاغ أو مكان أو شاطئ أو ميناء…', 'Alerts': 'التنبيهات', 'Light mode': 'الوضع الفاتح', 'Dark mode': 'الوضع الداكن',
