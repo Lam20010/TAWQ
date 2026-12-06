@@ -82,10 +82,10 @@ function localAnswer(q) {
 }
 
 /* ---------- ask ---------- */
-async function ask(q) {
+async function ask(q, voiced) {
   q = q.trim(); if (!q || A.busy) return;
   if (V.conv) { push('user', q); try { V.conv.sendUserMessage(q); } catch (e) { /* fall through */ } return; }
-  push('user', q); A.busy = true; setBusy(true);
+  if (!voiced) push('user', q); A.busy = true; setBusy(true);
   const history = A.log.filter((m) => m.role === 'user' || m.role === 'assistant').slice(-7, -1).map((m) => ({ role: m.role, text: m.text }));
   let ans = null, how = '';
   try {
@@ -99,7 +99,7 @@ async function ask(q) {
   }
   if (!ans) { ans = localAnswer(q); how = 'rules'; }
   A.busy = false; setBusy(false);
-  push('assistant', ans, how);
+  push('assistant', ans, how); if (V.free) dockLine(ans, 'agent');
   speak(ans);
 }
 
@@ -139,6 +139,7 @@ function update(text, urgent) { push('update', text, urgent ? 'urgent' : ''); if
 
 /* ---------- voice ---------- */
 function speak(text) {
+  if (V.free) { fsay(text); return; }
   if (!A.voice || !window.speechSynthesis || V.on) return;   // the ElevenLabs agent is the only voice while it is on
   const u = new SpeechSynthesisUtterance(text.replace(/TQ-(\d{4})-(\d{4})/g, 'case $2'));
   const ar = /[؀-ۿ]/.test(text); u.lang = ar ? 'ar-SA' : 'en-US'; u.rate = 1.02;
@@ -208,7 +209,7 @@ function vstate(mode) { V.mode = mode; const b = $('ag-live'); if (!b) return;
   b.setAttribute('aria-pressed', String(V.on)); b.dataset.mode = mode;
   b.querySelector('span').textContent = !V.on ? L('Voice off', 'الصوت مطفأ') : mode === 'connecting' ? L('Connecting…', 'جارٍ الاتصال…') : mode === 'speaking' ? L('Speaking', 'يتحدث') : L('Listening', 'يستمع');
   const f = $('ag-fab'); if (f) f.dataset.voice = V.on ? mode : '';
-  const d = $('ag-dock'); if (d) { d.dataset.mode = V.on ? mode : 'off'; $('ag-dock-st').textContent = !V.on ? L('Tawq Ops is off · tap to talk', 'طوق متوقف · اضغط للتحدث') : mode === 'connecting' ? L('Connecting…', 'جارٍ الاتصال…') : mode === 'speaking' ? L('Tawq Ops is speaking', 'طوق يتحدث') : L('Listening · just talk', 'أسمعك · تحدّث'); } }
+  const d = $('ag-dock'); if (d) { d.dataset.mode = V.on ? mode : 'off'; $('ag-dock-st').textContent = !V.on ? L('Tawq Ops is off · tap to talk', 'طوق متوقف · اضغط للتحدث') : mode === 'connecting' ? L('Connecting…', 'جارٍ الاتصال…') : mode === 'speaking' ? L('Tawq Ops is speaking', 'طوق يتحدث') + (V.free ? L(' · backup voice', ' · الصوت الاحتياطي') : '') : L('Listening · just talk', 'أسمعك · تحدّث') + (V.free ? L(' · backup voice', ' · الصوت الاحتياطي') : ''); } }
 function dockLine(text, who) { const el = $('ag-dock-tx'); if (!el) return; el.textContent = text; el.dataset.who = who; el.dir = 'auto'; }
 /* One voice only: a single session per page (generation counter drops stale connections),
    a single page per browser (other Tawq tabs hand over their microphone), and live updates are
@@ -216,7 +217,7 @@ function dockLine(text, who) { const el = $('ag-dock-tx'); if (!el) return; el.t
 const BC = window.BroadcastChannel ? new BroadcastChannel('tawq-ops-voice') : null;
 const TAB = Math.random().toString(36).slice(2);
 if (BC) BC.onmessage = (e) => { if (e.data && e.data.claim && e.data.claim !== TAB && V.on) { voiceStop(false); dockLine(L('Voice moved to another Tawq tab', 'انتقل الصوت إلى تبويب طوق آخر'), 'agent'); } };
-V.gen = 0; V.q = []; V.qTimer = null; V.lastSend = 0;
+V.gen = 0; V.q = []; V.qTimer = null; V.lastSend = 0; V.quick = 0; V.t0 = 0; V.free = false; V.rec = null; V.speaking = false;
 async function voiceStart(silent) {
   const Conv = window.ElevenLabsClient && window.ElevenLabsClient.Conversation;
   if (!Conv) { T.toast(L('Voice engine did not load. Check the internet connection.', 'لم يتم تحميل محرك الصوت. تحقق من الاتصال.')); voiceStop(); return; }
@@ -231,19 +232,21 @@ async function voiceStart(silent) {
       overrides: { agent: Object.assign({ language: isAr() ? 'ar' : 'en' }, silent ? { firstMessage: '' } : {}) },
       onMessage: ({ message, source }) => { if (gen !== V.gen || !message || message.startsWith('[LIVE UPDATE]')) return; push(source === 'user' ? 'user' : 'assistant', message, source === 'user' ? 'voice' : 'claude-voice'); dockLine(message, source === 'user' ? 'user' : 'agent'); },
       onModeChange: ({ mode }) => { if (gen !== V.gen) return; vstate(mode === 'speaking' ? 'speaking' : 'listening'); if (mode !== 'speaking') flushQ(); },
-      onDisconnect: () => { if (gen !== V.gen) return; V.conv = null; if (V.on) { vstate('connecting'); setTimeout(() => V.on && !V.conv && gen === V.gen && voiceStart(true), Math.min(8000, 1500 * ++V.retry)); } },
+      onDisconnect: () => { if (gen !== V.gen) return; V.conv = null;
+        if (V.on && Date.now() - V.t0 < 8000 && ++V.quick >= 2) { freeStart(L('ElevenLabs keeps closing the call (credits used up?)', 'ElevenLabs يغلق المكالمة (ربما نفد الرصيد)')); return; }
+        if (V.on) { vstate('connecting'); setTimeout(() => V.on && !V.conv && gen === V.gen && voiceStart(true), Math.min(8000, 1500 * ++V.retry)); } },
       onError: (e) => console.warn('voice', e) });
     V.starting = false;
     if (gen !== V.gen || !V.on) { try { conv.endSession(); } catch (e) { /* closed */ } return; }   // stopped while connecting
-    V.conv = conv; V.retry = 0; vstate('listening'); flushQ();
+    V.conv = conv; V.retry = 0; V.t0 = Date.now(); vstate('listening'); flushQ();
   } catch (e) {
     V.starting = false; if (gen !== V.gen) return;
-    console.warn(e); V.conv = null;
-    T.toast(/permission|NotAllowed/i.test(String(e)) ? L('Allow the microphone for this page to talk to Tawq Ops.', 'اسمح باستخدام الميكروفون لهذه الصفحة للتحدث مع طوق.') : L('Could not start voice. Try again.', 'تعذّر تشغيل الصوت. حاول مرة أخرى.'));
-    voiceStop();
+    console.warn('ElevenLabs', e); V.conv = null;
+    if (/permission|NotAllowed/i.test(String(e))) { T.toast(L('Allow the microphone for this page to talk to Tawq Ops.', 'اسمح باستخدام الميكروفون لهذه الصفحة للتحدث مع طوق.')); voiceStop(); return; }
+    freeStart(L('ElevenLabs is unavailable (credits used up or no connection)', 'ElevenLabs غير متاح (نفد الرصيد أو لا يوجد اتصال)'));
   }
 }
-function voiceStop(byUser) { if (byUser) store('tawq.ops.voice', 'off'); V.gen++; V.starting = false; V.on = false; V.q = []; const c = V.conv; V.conv = null; if (c) { try { c.endSession(); } catch (e) { /* closed */ } } vstate('off'); }
+function voiceStop(byUser) { if (byUser) store('tawq.ops.voice', 'off'); freeStop(); V.gen++; V.starting = false; V.on = false; V.q = []; const c = V.conv; V.conv = null; if (c) { try { c.endSession(); } catch (e) { /* closed */ } } vstate('off'); }
 function flushQ() {
   clearTimeout(V.qTimer); V.qTimer = null;
   if (!V.conv || !V.q.length) return;
@@ -252,9 +255,89 @@ function flushQ() {
   try { V.conv.sendUserMessage('[LIVE UPDATE] ' + (items.length === 1 ? items[0] : items.length + ' updates: ' + items.join(' | '))); } catch (e) { /* dropped */ }
 }
 function toVoice(text, important) {
-  if (!V.on) return false;                                // voice is off: caller may use the browser voice
+  if (!V.on) return false;
+  if (V.free) { if (important) fsay(text); return true; }                                // voice is off: caller may use the browser voice
   if (!important) { if (V.conv) { try { V.conv.sendContextualUpdate('[LIVE UPDATE] ' + text); } catch (e) { /* closed */ } } return true; }
   V.q.push(text); if (V.q.length > 6) V.q.splice(0, V.q.length - 6); flushQ(); return true;
+}
+
+
+/* ---------- free backup voice: Chrome speech recognition + browser voice + Claude/rules ----------
+   Used automatically when ElevenLabs cannot start (no credits, offline). Same tools, same updates. */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function freeStart(reason) {
+  if (!SR) { T.toast(L('Voice is unavailable: ', 'الصوت غير متاح: ') + reason + L('. Open the portal in Chrome for the backup voice.', '. افتح البوابة في كروم لاستخدام الصوت الاحتياطي.')); voiceStop(); return; }
+  V.gen++; V.starting = false; V.conv = null; V.on = true; V.free = true; V.q = [];
+  vstate('listening'); dockLine(reason + L(' · using the backup voice', ' · أستخدم الصوت الاحتياطي'), 'agent');
+  fsay(L('Backup voice is on. I am listening.', 'الصوت الاحتياطي يعمل. أسمعك.'));
+}
+function freeStop() { V.free = false; const r = V.rec; V.rec = null; if (r) { try { r.abort(); } catch (e) { /* stopped */ } } if (window.speechSynthesis) speechSynthesis.cancel(); V.speaking = false; }
+function fsay(text) {
+  if (!V.free || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(String(text).replace(/TQ-(\d{4})-(\d{4})/g, (m, a, b) => (/[؀-ۿ]/.test(text) ? 'البلاغ ' : 'case ') + b));
+  const ar = /[؀-ۿ]/.test(text); u.lang = ar ? 'ar-SA' : 'en-US'; u.rate = 1.04;
+  const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith(ar ? 'ar' : 'en')); if (v) u.voice = v;
+  u.onstart = () => { V.speaking = true; if (V.rec) { try { V.rec.abort(); } catch (e) { /* stopped */ } } vstate('speaking'); };
+  u.onend = u.onerror = () => { if (speechSynthesis.pending || speechSynthesis.speaking) return; V.speaking = false; if (V.free) { vstate('listening'); setTimeout(recStart, 250); } };
+  speechSynthesis.speak(u);
+}
+function recStart() {
+  if (!V.free || V.rec || V.speaking) return;
+  const r = new SR(); r.lang = isAr() ? 'ar-SA' : 'en-US'; r.continuous = true; r.interimResults = false;
+  r.onresult = (e) => { const x = e.results[e.results.length - 1]; if (x && x.isFinal) { const t = x[0].transcript.trim(); if (t) heard(t); } };
+  r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { T.toast(L('Allow the microphone for this page to talk to Tawq Ops.', 'اسمح باستخدام الميكروفون لهذه الصفحة للتحدث مع طوق.')); voiceStop(); } };
+  r.onend = () => { if (V.rec === r) V.rec = null; if (V.free && !V.speaking) setTimeout(recStart, 300); };
+  try { r.start(); V.rec = r; } catch (e) { /* already started */ }
+}
+const AR_DIG = (t) => t.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+function parseCmd(raw) {
+  const t = AR_DIG(raw.toLowerCase()), has = (re) => re.test(t);
+  const off = has(/\b(off|stop|disable|hide)\b|طف|اقفل|سكر|أوقف|اوقف|الغ|أخف|اخف/);
+  const caseId = (t.match(/(\d{4})(?!.*\d{4})/) || [])[1];
+  const drone = (raw.toUpperCase().match(/\b([A-Z]{2,4})[- ]?(\d)\b/) || []); const droneId = drone[1] ? drone[1] + '-' + drone[2] : undefined;
+  const fc = (feature, toggle) => ({ tool: 'flight_control', args: Object.assign({ feature }, toggle ? { on: !off } : {}) });
+  if (has(/thermal|حرار/)) return fc('thermal', 1);
+  if (has(/night|ليلي/)) return fc('night_vision', 1);
+  if (has(/life ?(ring|buoy)|lifebuoy|طوق ال?نجاة|عوام/)) return fc('drop_life_ring');
+  if (has(/detection box|survivor detection|bounding|مربعات|صناديق الرصد|كشف الناجين/)) return fc('survivor_detection', 1);
+  if (has(/flight path|trail|مسارات|المسار/)) return fc('flight_paths', 1);
+  if (has(/auto.?track|track (the )?person|تتبع|تابع الشخص/)) return fc('auto_track', 1);
+  if (has(/next drone|other drone|switch drone|الدرون التالي|الدرون الثاني|درون ثاني|غير الدرون|بدل الدرون/)) return fc('next_drone');
+  if (has(/snapshot|screenshot|take a (photo|picture)|لقطة|صور الشاشة|صوّر/)) return fc('snapshot');
+  if (has(/\b(launch|send) (the )?drones?|أطلق|اطلق|ارسل الدرون|أرسل الدرون|طير الدرون|طيّر/)) return caseId || runningFor() ? { tool: 'launch_drone_search', args: { case_id: caseId || (T.portal && T.portal.sel) } } : null;
+  if (has(/return|come back|recall|rtb|back to base|رجع|ارجع|إرجاع|ارجاع|عود|يرجعون/)) return { tool: 'mission_control', args: { action: 'rtb', case_id: caseId } };
+  if (has(/\bpause\b|وقف مؤقت|إيقاف مؤقت/)) return { tool: 'mission_control', args: { action: 'pause', case_id: caseId } };
+  if (has(/\bresume\b|continue|كمل|استأنف|استمر/)) return { tool: 'mission_control', args: { action: 'resume', case_id: caseId } };
+  const sp = t.match(/(\d+)\s*(x|×|مرة|اضعاف|أضعاف)/); if (sp && has(/speed|سرع|x|×/)) return { tool: 'mission_control', args: { action: 'speed', speed: +sp[1], case_id: caseId } };
+  const cam = has(/first.?person|drone camera|camera view|كاميرا الدرون|منظور الشخص الأول|الشخص الاول|الشخص الأول/) ? 'cam' : has(/third.?person|follow|تابع الدرون|خلف الدرون|الشخص الثالث/) ? 'follow'
+    : has(/top.?down|from above|straight down|من فوق|عمودي|من الأعلى|من الاعلى/) ? 'top' : has(/overview|whole area|نظرة عامة|المنطقة كاملة|كل المنطقة/) ? 'overview' : has(/free fly|طيران حر/) ? 'free' : null;
+  if (cam) return { tool: 'set_camera', args: { view: cam, drone_id: droneId, case_id: caseId } };
+  const go = has(/\b(open|go|show|take me|switch)\b|افتح|روح|ودني|اعرض|وريني|انتقل|افتحي/);
+  const page = has(/3d|three.?d|ثلاثي|خريطة الدرون/) ? 'fly' : has(/dashboard|لوحة|الرئيسية/) ? 'ops' : has(/feed|live video|البث|الفيديو/) ? 'feed' : has(/statistic|stats|إحصائ|احصائ/) ? 'stats' : has(/fleet|الأسطول|الاسطول/) ? 'fleet' : has(/all cases|cases page|صفحة البلاغات|كل البلاغات/) ? 'cases' : null;
+  if (page && (go || t.split(/\s+/).length <= 4)) return { tool: 'go_to_page', args: { page } };
+  if (go && caseId) return { tool: 'open_case', args: { case_id: caseId } };
+  return null;
+}
+const FNAME = { thermal: ['Thermal scan', 'المسح الحراري'], night: ['Night vision', 'الرؤية الليلية'], det: ['Survivor detection', 'رصد الناجين'], trails: ['Flight paths', 'مسارات الطيران'], track: ['Auto-track', 'التتبع التلقائي'] };
+const SAY = {
+  flight_control: (r) => { const n = FNAME[r.feature] || [r.feature, r.feature];
+    if (r.feature === 'next') return L(`Now showing ${r.drone}.`, `أعرض الآن ${r.drone}.`);
+    if (r.feature === 'drop') return L(`${r.drone} dropped a life ring.`, `${r.drone} أسقط طوق النجاة.`);
+    if (r.feature === 'photo') return L('Snapshot saved.', 'تم حفظ اللقطة.');
+    return L(`${n[0]} ${r.on ? 'on' : 'off'}.`, `${n[1]} ${r.on ? 'شغّال' : 'مطفأ'}.`); },
+  launch_drone_search: (r) => (r.info ? r.info : L(`Drones launched for ${r.case}: ${(r.drones || []).join(', ')} from ${r.base}.`, `تم إطلاق الدرونات لـ ${r.case}: ${(r.drones || []).join('، ')} من ${r.base}.`)),
+  mission_control: (r) => L(`Done: ${r.action}${r.speed ? ' ' + r.speed + '×' : ''} for ${r.case}.`, `تم: ${r.action === 'rtb' ? 'إرجاع الدرونات' : r.action} لـ ${r.case}.`),
+  set_camera: (r) => L(`Camera: ${r.view}, ${r.drone}.`, `الكاميرا: ${r.view}.`),
+  go_to_page: (r) => { const n = { ops: ['the dashboard', 'لوحة القيادة'], fly: ['the 3D drone view', 'العرض ثلاثي الأبعاد'], feed: ['the drone feed', 'بث الدرونات'], cases: ['all cases', 'كل البلاغات'], stats: ['statistics', 'الإحصائيات'], fleet: ['the fleet', 'الأسطول'], voice: ['the voice agent page', 'صفحة المساعد الصوتي'] }[r.page] || [r.page, r.page]; return L(`Opened ${n[0]}.`, `فتحت ${n[1]}.`); },
+  open_case: (r) => L(`Opened ${r.case}.`, `فتحت ${r.case}.`)
+};
+async function heard(text) {
+  push('user', text, 'voice'); dockLine(text, 'user');
+  const c = parseCmd(text);
+  if (!c) { await ask(text, true); return; }
+  let res; try { res = await TOOLS[c.tool](c.args); } catch (e) { res = { error: String(e) }; }
+  const msg = res.error || (SAY[c.tool] ? SAY[c.tool](res) : L('Done.', 'تم.'));
+  push('assistant', msg, 'rules'); dockLine(msg, 'agent'); fsay(msg);
 }
 
 /* ---------- panel ---------- */
