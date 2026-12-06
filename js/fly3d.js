@@ -474,6 +474,19 @@ window.TAWQ_FLY = {
     if (F.mdl) applyCtl();
   },
   drones() { return F.mdl ? F.mdl.drones.map((d) => d.id) : []; },
+  /* used by the voice assistant: press a Flight Control tile. on=true/false sets toggles, undefined flips them */
+  features() { return { track: !!F.track, det: !!F.det, night: !!F.night, thermal: !!F.thermal, trails: !!F.trails }; },
+  ready() { return !!(F.on && F.viewer && F.mdl); },
+  feature(name, on) {
+    const st = this.features();
+    if (!['track', 'drop', 'det', 'night', 'thermal', 'trails', 'next', 'photo'].includes(name)) return { error: 'Unknown feature ' + name };
+    if (!this.ready()) return { error: 'No drone mission is open in the 3D view' };
+    if (name in st && on != null && st[name] === !!on) return { ok: true, feature: name, on: st[name], note: 'already ' + (st[name] ? 'on' : 'off') };
+    action(name);
+    const now = this.features();
+    if (name === 'track' && !now.track && on !== false) return { error: 'No person detected yet, auto-track becomes available after the first detection' };
+    return Object.assign({ ok: true, feature: name, drone: F.mdl.drones[F.drone].id }, name in now ? { on: now[name] } : {});
+  },
   update(list, selId, force) {
     F.allList = list;
     F.list = list.filter((r) => r.sim && r.lat != null && (T.ACTIVE(r) || r.id === selId));
