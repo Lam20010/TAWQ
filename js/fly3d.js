@@ -229,6 +229,12 @@ async function buildMission(r) {
   }
   F.drone = Math.min(F.drone, m.drones.length - 1);
   panels(true); setView(F.view, true);
+  if (F.pendingCtl) applyCtl();
+}
+function applyCtl() {
+  const o = F.pendingCtl; if (!o || !F.mdl) return; F.pendingCtl = null;
+  if (o.drone) { const k = F.mdl.drones.findIndex((d) => d.id.toLowerCase() === String(o.drone).toLowerCase()); if (k >= 0) F.drone = k; }
+  panels(false); setView(o.view || F.view, true);
 }
 
 /* ---------- cameras (every mode lets you look around with the mouse) ---------- */
@@ -461,6 +467,13 @@ window.TAWQ_FLY = {
     this.update(F.allList || [], selId, true);
   },
   hide() { F.on = false; if (F.viewer) F.viewer.useDefaultRenderLoop = false; },
+  /* used by the voice assistant: pick a case, a drone and a camera */
+  control(o) {
+    F.pendingCtl = o;
+    if (o.caseId && (!F.r || F.r.id !== o.caseId)) { F.pick = o.caseId; const r = F.list.find((x) => x.id === o.caseId); if (r && F.viewer) { buildMission(r); return; } }
+    if (F.mdl) applyCtl();
+  },
+  drones() { return F.mdl ? F.mdl.drones.map((d) => d.id) : []; },
   update(list, selId, force) {
     F.allList = list;
     F.list = list.filter((r) => r.sim && r.lat != null && (T.ACTIVE(r) || r.id === selId));
