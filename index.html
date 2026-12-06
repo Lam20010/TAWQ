@@ -8,30 +8,28 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="stylesheet" href="css/portal.css">
-<link rel="stylesheet" href="css/portal-glass.css">
 <link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap">
 <link rel="stylesheet" href="css/fly3d.css">
 <link rel="stylesheet" href="css/agent.css">
+<link rel="stylesheet" href="css/portal-deck.css" data-light-theme>
 </head>
 <body>
 <!-- ================= RESCUE PORTAL ================= -->
 <div id="portal" class="portal" hidden>
   <aside class="side" aria-label="Portal navigation">
-    <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#58C9F3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg><div><b>TAWQ</b><span lang="ar">طَوْق · فريق الإنقاذ</span></div></div>
+    <div class="logo"><img src="assets/tawq-logo.svg" alt="" width="56" height="56"><div><b>TAWQ</b><span lang="ar">طَوْق</span></div></div>
+    <p class="unit">Border Guard · Red Sea SAR</p>
+    <div class="hazard" aria-hidden="true"></div>
     <nav>
-      <p class="grp">Operations</p>
-      <a href="#ops" data-pg="ops"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
-      <a href="#fly" data-pg="fly"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>3D drone view</a>
-      <a href="#feed" data-pg="feed"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Drone live feed</a>
-      <a href="#cases" data-pg="cases"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Cases<span class="badge" id="nav-new" hidden>0</span></a>
+            <a href="#ops" data-pg="ops"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Operations Deck<span class="nav-ar" lang="ar">غرفة العمليات</span></a>
+      <a href="#fly" data-pg="fly"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>3D drone view<span class="nav-ar" lang="ar">ثلاثي الأبعاد</span></a>
+      <a href="#cases" data-pg="cases"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Cases<span class="badge" id="nav-new" hidden>0</span><span class="nav-ar" lang="ar">الحالات</span></a>
       
-      <a href="#stats" data-pg="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistics</a>
-      <a href="#voice" data-pg="voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Tawq voice agent</a>
+      <a href="#stats" data-pg="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistics<span class="nav-ar" lang="ar">الإحصائيات</span></a>
+      <a href="#voice" data-pg="voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voice agent<span class="nav-ar" lang="ar">المساعد الصوتي</span></a>
     </nav>
     <div class="side-foot">
-      <a class="to-app" href="#app">Open reporter app</a>
-      <span class="conn" data-conn><i></i><span>Connecting…</span></span>
+      <div class="livelink"><span class="conn" data-conn><i></i><span>Connecting…</span></span><small>Reports · drones · voice calls</small></div>
     </div>
   </aside>
   <div class="main">
@@ -49,6 +47,11 @@
 
     <!-- DASHBOARD -->
     <section id="pg-ops" class="page">
+      <header class="deck-head">
+        <div><h1>Operations Deck</h1><p id="deck-line"></p></div>
+        <div class="deck-act"><a class="link-u" href="#cases">View all cases</a><a class="btn" href="#fly">3D drone view</a><a class="btn primary" href="#app">+ New distress report</a></div>
+      </header>
+      <div class="crit-banner" id="crit-banner" role="alert" hidden></div>
       <div class="kpis" id="kpis"></div>
       <div class="ops-grid">
         <div class="card map-card">
@@ -144,33 +147,16 @@
       </div>
     </section>
 
-    <!-- DRONE FEED (console) -->
-    <section id="pg-feed" class="page" hidden>
-      <div class="console">
-        <div class="c-rail" id="c-rail"></div>
-        <div class="c-main">
-          <div class="c-view"><canvas id="feed-big" aria-label="Simulated drone camera, live"></canvas></div>
-          <div class="c-bottom">
-            <div class="c-panel"><div class="c-seg"><button type="button" id="sim-play">Pause</button><select id="sim-speed" aria-label="Simulation speed"><option value="1">1× real time</option><option value="10">10×</option><option value="30">30×</option><option value="60">60×</option></select><button type="button" id="sim-rtb">Return to base</button></div><div class="c-mini-map" id="c-minimap"></div></div>
-            <div class="c-panel c-stats" id="c-stats"></div>
-            <div class="c-panel c-compass"><svg id="compass" viewBox="0 0 200 200" role="img" aria-label="Heading"></svg><span class="mono" id="c-coord"></span></div>
-          </div>
-        </div>
-        <div class="c-side">
-          <div class="c-panel" id="c-drone"></div>
-          <div class="c-panel"><h3>Detections this flight</h3><div id="c-dets" class="log"></div></div>
-        </div>
-      </div>
-    </section>
-
     <!-- CASES -->
     <section id="pg-cases" class="page" hidden>
+      <header class="deck-head"><div><h1>All Cases</h1><p>Every report, newest first · click a row to open it on the Operations Deck</p></div></header>
       <div class="card"><div class="card-h"><h2>All cases</h2><div class="map-tools"><input id="case-q" type="search" placeholder="Filter…" aria-label="Filter cases"><select id="case-st" aria-label="Status filter"><option value="">All statuses</option><option value="active">Active</option><option value="found">Found</option><option value="closed">Closed</option></select></div></div>
         <div class="scroll"><table class="tbl" id="case-tbl"><thead><tr><th>Case</th><th>Priority</th><th>Incident</th><th>Place</th><th>Language</th><th>Channel</th><th>Status</th><th>Reported</th></tr></thead><tbody></tbody></table></div></div>
     </section>
 
     <!-- STATS -->
     <section id="pg-stats" class="page" hidden>
+      <header class="deck-head"><div><h1>Statistics</h1><p>Reports, response times and outcomes</p></div></header>
       <div class="kpis" id="stat-kpis"></div>
       <div class="stats-grid">
         <div class="card"><div class="card-h"><h2>Reports per day</h2><span class="sub">last 14 days</span></div><div class="fig" style="height:220px"><svg id="ch-trend"></svg></div></div>
@@ -184,11 +170,13 @@
 
     <!-- FLEET -->
     <section id="pg-fleet" class="page" hidden>
+      <header class="deck-head"><div><h1>Fleet & Bases</h1><p>Drones and their bases along the coast</p></div></header>
       <div class="fleet" id="fleet"></div>
     </section>
 
     <!-- VOICE -->
     <section id="pg-voice" class="page" hidden>
+      <header class="deck-head"><div><h1>Voice Agent</h1><p>Calls answered by the Tawq voice agent for people reporting by phone</p></div></header>
       <div class="voice-grid">
         <div class="card" id="el-card"></div>
         <div class="card"><div class="card-h"><h2>Calls received by the voice agent</h2><div class="map-tools"><label class="sw"><input type="checkbox" id="el-auto"> Auto-import every minute</label><button class="btn primary" type="button" id="el-import">Import calls</button></div></div><div id="el-list" class="log"><p class="muted">Reads finished calls from your ElevenLabs account through the ElevenLabs connector, with the report fields the agent extracted. Each call can become a case in one click.</p></div></div>
@@ -200,7 +188,6 @@
   <button type="button" class="ag-fab" id="ag-fab" aria-expanded="false" aria-controls="ag-panel"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg><span>Ops assistant</span><b id="ag-badge" hidden>0</b><em class="ag-dot" aria-hidden="true"></em></button>
   <aside class="ag-panel" id="ag-panel" hidden aria-label="Tawq ops assistant">
     <header><div><b>Tawq Ops</b><small>Reads every report and drone for you</small></div>
-      <button type="button" class="ag-ic" id="ag-voice" aria-pressed="false" title="Read updates aloud" aria-label="Read updates aloud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
       <button type="button" class="ag-ic" id="ag-x" aria-label="Close assistant"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <button type="button" class="ag-live" id="ag-live" aria-pressed="false"><i></i><span>Voice off</span><small>Hands-free: talk any time, on any page</small></button>
     <div class="ag-log" id="ag-log" aria-live="polite"></div>

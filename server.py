@@ -38,6 +38,10 @@ AGENT_SYSTEM = (
     "or a short list), give numbers with units and case IDs, and say plainly when the snapshot does not contain something. "
     "Never invent positions, people or detections. Drone telemetry is simulated from the mission plan; a detection is a model "
     "alert to be confirmed by the crew. You support decisions; the incident commander decides. "
+    "Each case has 'plan' (chance of success = POC x POD, search area, search time, drift, survival time) with 'howCalculated' "
+    "explanations, and 'priorityWhy' (how the priority score was built). The snapshot also has 'recommendations' (case, why, do). "
+    "When asked to explain a number, explain it simply with the actual values and what drives it. When asked what to do, or when "
+    "something needs action, give insights and 1-3 concrete recommendations based on these, most urgent first. "
     "Reply in the language of the question (Arabic if it is asked in Arabic). Plain text, no markdown headings."
 )  # Cesium ion token for the Google 3D drone view (set it on the host, never in the repo)
 MAX_REPORTS = 500
