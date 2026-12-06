@@ -35,7 +35,7 @@ window.addEventListener('hashchange', route);
 
 /* ---------- map ---------- */
 function initMap() {
-  P.map = T.makeMap('map', { theme: 'dark', terrain: true, pitch: 52, bearing: -12, center: [44.6, 23.4], zoom: 4.7 });
+  P.map = T.makeMap('map', { theme: 'light', imagery: 'natural', terrain: true, pitch: 52, bearing: -12, center: [44.6, 23.4], zoom: 4.7 });
   const m = P.map;
   m.on('tawq:ready', () => {
     P.ready = true;
@@ -201,7 +201,7 @@ function renderKpis(list) {
   const med = times.length ? times[Math.floor(times.length / 2)] : null;
   const found = list.filter((r) => r.status === 'found' && Date.now() - r.createdAt < 864e5).length;
   const k = [['crit', '#FF6B6B', act.length, 'Active cases', `${crit} critical`], ['alert', '#F5C542', act.filter((r) => r.status === 'new').length, 'Awaiting review', 'confirm to dispatch'], ['drone', '#58C9F3', `${air}/${T.FLEET.length}`, 'Drones airborne', `${T.BASES.length} bases`], ['clock', '#2FA0C6', med == null ? '–' : Math.round(med) + 'm', 'Report → launch', 'median'], ['life', '#5fe0b5', found, 'Found today', 'last 24 h']];
-  $('kpis').innerHTML = k.map(([i, c, v, l, n]) => `<div class="kpi"><span class="ki" style="color:${c};background:${c}1f">${ico(i, 20)}</span><div><b>${v}</b><small>${l}</small><br><em>${n}</em></div></div>`).join('');
+  $('kpis').innerHTML = k.slice(0, 4).map(([i, c, v, l, n]) => `<div class="kpi"><span class="ki" style="color:${c};background:${c}1f">${ico(i, 20)}</span><div><b>${v}</b><small>${l}</small><br><em>${n}</em></div></div>`).join('');
   const nn = act.filter((r) => r.status === 'new').length;
   $('nav-new').hidden = !nn; $('nav-new').textContent = nn; $('bell-n').hidden = !nn;
 }
@@ -262,6 +262,7 @@ async function aiBrief(r) {
   if (P.sel === r.id) renderCase(T.store.get(r.id));
 }
 function renderActivity(list) {
+  if (!$('activity')) return;
   const items = [];
   list.forEach((r) => (r.updates || []).forEach((u) => items.push({ t: u.t, id: r.id, note: u.note || u.s, by: u.by })));
   items.sort((a, b) => b.t - a.t);
@@ -412,6 +413,7 @@ function drawFeeds() {
 }
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 function drawFeed(cv, ft, big) {
+  if (!cv) return;
   if (!cv || !cv.clientWidth) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -627,6 +629,7 @@ function renderAll(list) {
   if (P.page === 'feed') renderConsole();
 }
 function renderDetLog() {
+  if (!$('det-log')) return;
   const items = [];
   P.list.forEach((r) => { if (!r.sim) return; const mdl = T.simModel(r.sim), t = T.simClock(r.sim); mdl.events.forEach((e) => { if (e.t <= t && (r.id === P.sel || (e.cls === 'swimmer' && !e.fp))) items.push({ r, e }); }); });
   items.sort((a, b) => b.e.t - a.e.t);

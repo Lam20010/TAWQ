@@ -1,0 +1,119 @@
+/* Rescue portal — light "frosted glass" theme (icy blue-white glass panels over a soft blue field).
+   Loaded after portal.css and overrides its dark look. */
+:root{
+  --ink:#15324d; --mut:#5d7a94; --line:rgba(21,50,77,.12); --glass:rgba(255,255,255,.46); --glass2:rgba(255,255,255,.62);
+  --edge:rgba(255,255,255,.85); --sky:#2f95dc; --sky2:#5ec0ee; --navy:#1d4f7a;
+  --panel:rgba(255,255,255,.5); --panel2:rgba(255,255,255,.62); --deep:rgba(225,236,245,.75);
+  --surf:#2f95dc; --teal:#2f95dc; --mist:#15324d; --steel:#1d4f7a; --yellow:#F2B705; --coral:#e5484d; --ok:#1fa971;
+  color-scheme:light
+}
+html,body{color:var(--ink);background:#dfe9f2}
+body{background:
+  radial-gradient(60% 50% at 15% 0%,rgba(255,255,255,.9),transparent 70%),
+  radial-gradient(50% 60% at 100% 100%,rgba(94,136,173,.55),transparent 70%),
+  radial-gradient(45% 55% at 0% 100%,rgba(125,163,196,.45),transparent 70%),
+  linear-gradient(160deg,#c9dbea 0%,#e8f0f7 35%,#f2f6fa 60%,#d3e2ee 100%) fixed}
+
+/* glass surfaces */
+.card,.kpi,.c-panel{background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.36));border:1px solid var(--edge);
+  box-shadow:0 10px 30px rgba(29,79,122,.10),inset 0 1px 0 rgba(255,255,255,.95);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);border-radius:18px}
+.card-h h2{font-weight:500;letter-spacing:.14em;color:var(--navy);font-size:12.5px}
+.card-h h2::before{width:6px;height:6px;border-radius:50%;background:var(--sky);box-shadow:0 0 0 4px rgba(47,149,220,.15)}
+.sub,.muted,.fine,.mini,.kpi small,.kpi em,.qtop,.mrow,.kv dt{color:var(--mut)}
+.link{color:var(--sky)}
+
+/* sidebar + top bar */
+.side{background:rgba(255,255,255,.38);border-inline-end:1px solid var(--edge);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.logo{border-bottom:1px solid var(--line)}
+.logo svg{stroke:var(--sky)}
+.logo b{color:var(--navy)}
+.grp{color:#7d97ad}
+.side nav a{color:#2a4a66}
+.side nav a:hover{background:rgba(255,255,255,.55)}
+.side nav a[aria-current=page]{background:rgba(255,255,255,.85);color:var(--navy);box-shadow:0 4px 14px rgba(29,79,122,.12),inset 3px 0 0 var(--sky)}
+.side-foot{border-top:1px solid var(--line)}
+.to-app{background:var(--yellow);color:#1b2a36;box-shadow:0 6px 16px rgba(242,183,5,.3)}
+.top{background:rgba(255,255,255,.42);border-bottom:1px solid var(--edge);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.search,.clock,.icon-btn{background:rgba(255,255,255,.7);border:1px solid var(--edge);box-shadow:0 2px 10px rgba(29,79,122,.06)}
+.search svg,.icon-btn svg{stroke:var(--mut)}
+.dropdown{background:rgba(255,255,255,.96);border:1px solid var(--edge);box-shadow:0 14px 36px rgba(29,79,122,.18)}
+.dropdown button:hover{background:#eaf3fa}
+.av{background:linear-gradient(135deg,var(--sky2),var(--navy));color:#fff;box-shadow:0 0 0 2px #fff}
+
+/* KPIs: big thin numbers */
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi b{font-weight:300;font-size:32px;color:var(--navy)}
+
+/* controls */
+.seg{background:rgba(255,255,255,.55);border:1px solid var(--edge)}
+.seg button{color:var(--mut)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(29,79,122,.15)}
+.tbtn,.btn{background:rgba(255,255,255,.7);border:1px solid var(--edge);color:var(--ink)}
+.tbtn[aria-pressed=true]{border-color:var(--sky);color:var(--sky);background:#fff}
+.btn.primary{background:linear-gradient(180deg,#45a9ea,#2386cc);border-color:#2386cc;color:#fff;box-shadow:0 6px 16px rgba(35,134,204,.3)}
+.btn.warn{background:var(--yellow);border-color:var(--yellow);color:#1b2a36}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.danger{border-color:rgba(229,72,77,.5);color:#c0353a;background:rgba(255,255,255,.7)}
+.chip{background:rgba(255,255,255,.65);border:1px solid var(--edge)}
+.chip[aria-pressed=true]{border-color:var(--sky);color:var(--sky);background:#fff}
+.chip .n{color:var(--mut)}
+input,select,textarea{color:var(--ink)}
+.plan-in input,.plan-in select,.edit-cond input,.chatin input{background:rgba(255,255,255,.8);border:1px solid var(--edge)}
+.plan-in input[type=range]{accent-color:var(--sky)}
+
+/* map */
+.map-card .card-h{border-bottom:1px solid var(--line)}
+.map-box{min-height:600px}
+#map{background:#cfe0ee}
+.legend{background:rgba(255,255,255,.75);border:1px solid var(--edge);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink)}
+.lv.low{background:#9fb8cc}
+.alert-banner{background:var(--yellow);color:#1b2a36;box-shadow:0 12px 30px rgba(29,79,122,.25)}
+.alert-banner .btn{background:#1b2a36;color:#fff;border-color:#1b2a36}
+.maplibregl-ctrl-group{background:rgba(255,255,255,.85)!important;border:1px solid var(--edge)}
+.maplibregl-ctrl-group button+button{border-top:1px solid var(--line)!important}
+.maplibregl-ctrl-icon{filter:none}
+.maplibregl-ctrl-scale{background:rgba(255,255,255,.75)!important;color:var(--ink)!important;border-color:var(--ink)!important}
+.maplibregl-ctrl-attrib{background:rgba(255,255,255,.7)!important;color:var(--mut)!important}.maplibregl-ctrl-attrib a{color:var(--mut)!important}
+.maplibregl-ctrl-attrib-button{filter:none}
+.mk-drone b{background:rgba(255,255,255,.9);color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.mk-det span{background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.maplibregl-popup-content{background:rgba(255,255,255,.96);color:var(--ink);border:1px solid var(--edge);box-shadow:0 8px 24px rgba(29,79,122,.18)}
+.maplibregl-popup-tip{border-top-color:#fff!important;border-bottom-color:#fff!important}
+
+/* lists and panels inside cards */
+.qitem,.mission,.cond,.plan-out div,.drone-btn,.legend-list div{background:rgba(255,255,255,.6);border:1px solid var(--edge);box-shadow:0 2px 8px rgba(29,79,122,.05)}
+.qitem.sel,.mission.sel{background:#fff;border-color:var(--sky);box-shadow:0 6px 18px rgba(47,149,220,.18)}
+.cond svg{stroke:var(--sky)}
+.cond b{font-weight:400;color:var(--navy)}
+.score.critical{background:#fde3e4;color:#c0353a}.score.high{background:#fff1c7;color:#946b00}.score.medium{background:#dff0fb;color:#1f78b8}.score.low{background:#eaf0f5;color:#5d7a94}
+.st-pill.searching{color:var(--ok);border-color:rgba(31,169,113,.4)}.st-pill.found{color:#946b00;border-color:rgba(242,183,5,.6)}.st-pill.new{color:#c0353a;border-color:rgba(229,72,77,.4)}
+.st-pill.confirmed,.st-pill.dispatched{color:var(--sky);border-color:rgba(47,149,220,.4)}.st-pill.closed{color:var(--mut);border-color:var(--line)}
+.live,.pill-live{color:#c0353a;border-color:rgba(229,72,77,.4)}
+.bar,.bars .track{background:rgba(29,79,122,.08)}
+.bar i,.bars .track i{background:linear-gradient(90deg,var(--sky),var(--sky2))}
+.plan-out .hi{border-color:var(--yellow)}.plan-out .hi b{color:#946b00}
+.plan-out b{font-weight:500;color:var(--navy)}
+.warnline{color:#946b00}
+.case-text,.chatlog{background:rgba(255,255,255,.6);border:1px solid var(--edge)}
+.pipeline span{background:rgba(255,255,255,.55);border:1px solid var(--edge);color:var(--mut)}
+.pipeline span.done{background:var(--sky);border-color:var(--sky);color:#fff}.pipeline span.now{background:var(--yellow);border-color:var(--yellow);color:#1b2a36}
+.chatbox{border:1px solid var(--edge)}
+.chatin{background:rgba(255,255,255,.5)}
+.cmsg.team{background:var(--sky);color:#fff}.cmsg.team time{color:#e3f2fd}
+.cmsg.reporter{background:#fff;border:1px solid var(--edge)}
+.brief{background:rgba(255,255,255,.75);border:1px solid var(--sky2)}
+.log .row,.tbl td,.dr-row{border-bottom:1px solid var(--line)}
+.tbl th{border-bottom:1px solid var(--line)}
+.tbl tbody tr:hover{background:rgba(255,255,255,.7)}
+.tag.t{color:#c0353a;border-color:rgba(229,72,77,.4)}.tag.o{color:var(--sky)}
+.toast{background:var(--yellow);color:#1b2a36;box-shadow:0 10px 30px rgba(29,79,122,.25)}
+.toast[data-kind=info]{background:var(--sky);color:#fff}
+
+/* drone console keeps a dark camera view inside glass panels */
+.c-view{border:1px solid var(--edge);box-shadow:0 14px 40px rgba(29,79,122,.25)}
+.c-seg button,.c-seg select{background:rgba(255,255,255,.75);border:1px solid var(--edge)}
+.meter b{color:var(--sky)}
+
+/* map labels on the light relief */
+.lbl-dark{color:#15324d;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}.lbl-dark i{background:var(--navy)}
