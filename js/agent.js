@@ -21,15 +21,19 @@ function mission(r) {
   let m; try { m = T.simModel(r.sim); } catch (e) { return null; }
   const t = T.simClock(r.sim), p = m.p, A2 = 4 * p.R * p.R;
   const drones = m.drones.map((d) => {
-    const ps = m.posAt(d, t), [la, lo] = m.toLL(ps.xy), home = d.seg[0].a;
-    return { id: d.id, mode: ps.mode, lat: +la.toFixed(5), lon: +lo.toFixed(5), km: +(Math.hypot(ps.xy[0] - home[0], ps.xy[1] - home[1]) / 1000).toFixed(2),
+    const ps = m.posAt(d, t), [la, lo] = m.toLL(ps.xy), home = d.seg[0].a, pb = m.posAt(d, Math.max(0, t - 3));
+    const dx = ps.xy[0] - pb.xy[0], dy = ps.xy[1] - pb.xy[1], mv = Math.hypot(dx, dy), dt = Math.min(3, t) || 1;
+    const CP = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], hdg = mv > 0.5 ? Math.round((Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360) : null;
+    return { id: d.id, mode: ps.mode, heading: hdg == null ? 'hovering/landed' : hdg + '° ' + CP[Math.round(hdg / 45) % 8], speedKmh: Math.round(mv / dt * 3.6), altM: ps.mode === 'landed' ? 0 : p.alt, lat: +la.toFixed(5), lon: +lo.toFixed(5), km: +(Math.hypot(ps.xy[0] - home[0], ps.xy[1] - home[1]) / 1000).toFixed(2),
       battery: Math.round(Math.max(5, 100 - (Math.min(t, d.full) / (p.endurance * 60)) * 82)), homeIn: Math.max(0, Math.round(d.full - t)) };
   });
   const cov = Math.min(1, m.drones.reduce((a, d) => a + d.seg.reduce((b, s) => b + (s.mode === 'search' ? Math.max(0, Math.min(t, s.t1) - s.t0) * p.v : 0), 0), 0) * p.fw / A2);
   const hit = m.firstHit && t >= m.firstHit.t ? m.firstHit : null;
   let hitLL = null; if (hit) { const ob = m.objs.find((o) => o.id === hit.obj); if (ob) hitLL = m.toLL(m.objAt(ob, t)).map((x) => +x.toFixed(5)); }
   const alerts = m.events.filter((e) => e.t <= t);
-  return { t: Math.round(t), end: Math.round(m.end), paused: !!r.sim.paused, speed: r.sim.speed, base: p.baseName, alt: p.alt, areaKm: +(2 * p.R / 1000).toFixed(1),
+  const c = { ...T.defaultConditions(r.lat ?? 21.5, r.lon ?? 39), ...(r.cond || {}) };
+  const wx = { windKt: c.windKt, windFrom: c.windFrom + '°', currentKn: c.curKn, currentTo: c.curTo + '°', waterC: c.waterC, visibilityKm: c.visKm };
+  return { weather: wx, t: Math.round(t), end: Math.round(m.end), paused: !!r.sim.paused, speed: r.sim.speed, base: p.baseName, alt: p.alt, areaKm: +(2 * p.R / 1000).toFixed(1),
     coverage: Math.round(cov * 100), POD: p.POD, drones, hit: hit ? { drone: hit.drone, t: Math.round(hit.t), conf: hit.conf, at: hitLL } : null,
     alerts: alerts.length, falseAlerts: alerts.filter((e) => e.fp).length, done: t >= m.end };
 }
@@ -135,7 +139,7 @@ function tickMissions() {
     if (m.done && !seen.done) { seen.done = true; update(L(`Drone search for ${r.id} is complete: ${m.coverage}% of the area covered${m.hit ? '' : ', no detection'}.`, `اكتمل بحث الدرونات لـ ${r.id}: تغطية ${m.coverage}%${m.hit ? '' : '، دون رصد'}.`)); }
   });
 }
-function update(text, urgent) { push('update', text, urgent ? 'urgent' : ''); if (!toVoice(text, true)) speak(text); if (!A.open) { A.unread++; badge(); } }
+function update(text, urgent) { push('update', text, urgent ? 'urgent' : ''); if (!toVoice(text, true, urgent)) speak(text); if (!A.open) { A.unread++; badge(); } }
 
 /* ---------- voice ---------- */
 function speak(text) {
@@ -217,7 +221,9 @@ function dockLine(text, who) { const el = $('ag-dock-tx'); if (!el) return; el.t
 const BC = window.BroadcastChannel ? new BroadcastChannel('tawq-ops-voice') : null;
 const TAB = Math.random().toString(36).slice(2);
 if (BC) BC.onmessage = (e) => { if (e.data && e.data.claim && e.data.claim !== TAB && V.on) { voiceStop(false); dockLine(L('Voice moved to another Tawq tab', 'انتقل الصوت إلى تبويب طوق آخر'), 'agent'); } };
-V.gen = 0; V.q = []; V.qTimer = null; V.lastSend = 0; V.quick = 0; V.t0 = 0; V.free = false; V.rec = null; V.speaking = false;
+V.gen = 0; V.q = []; V.qTimer = null; V.lastSend = 0; V.lastUser = 0; V.lastAgentEnd = 0; V.lastTool = 0;
+/* while the ElevenLabs agent is connected (or connecting) the browser's own voice is never allowed to speak */
+if (window.speechSynthesis) { const _speak = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { if (V.conv || V.starting) return; _speak(u); }; } V.quick = 0; V.t0 = 0; V.free = false; V.rec = null; V.speaking = false;
 async function voiceStart(silent) {
   const Conv = window.ElevenLabsClient && window.ElevenLabsClient.Conversation;
   if (!Conv) { T.toast(L('Voice engine did not load. Check the internet connection.', 'لم يتم تحميل محرك الصوت. تحقق من الاتصال.')); voiceStop(); return; }
@@ -225,20 +231,21 @@ async function voiceStart(silent) {
   const gen = ++V.gen; V.starting = true; V.on = true; vstate('connecting');
   if (window.speechSynthesis) speechSynthesis.cancel();   // no robot voice next to the agent
   if (BC) BC.postMessage({ claim: TAB });
-  const clientTools = {}; Object.keys(TOOLS).forEach((k) => { clientTools[k] = async (p) => JSON.stringify(await TOOLS[k](p || {})); });
+  const clientTools = {}; Object.keys(TOOLS).forEach((k) => { clientTools[k] = async (p) => { V.lastTool = Date.now(); const out = JSON.stringify(await TOOLS[k](p || {})); V.lastTool = Date.now(); return out; }; });
   let conv = null;
   try {
     conv = await Conv.startSession({ agentId: OPS_AGENT, connectionType: 'websocket', clientTools,
-      overrides: { agent: Object.assign({ language: isAr() ? 'ar' : 'en' }, silent ? { firstMessage: '' } : {}) },
-      onMessage: ({ message, source }) => { if (gen !== V.gen || !message || message.startsWith('[LIVE UPDATE]')) return; push(source === 'user' ? 'user' : 'assistant', message, source === 'user' ? 'voice' : 'claude-voice'); dockLine(message, source === 'user' ? 'user' : 'agent'); },
-      onModeChange: ({ mode }) => { if (gen !== V.gen) return; vstate(mode === 'speaking' ? 'speaking' : 'listening'); if (mode !== 'speaking') flushQ(); },
+      overrides: { agent: { language: isAr() ? 'ar' : 'en', firstMessage: silent ? '' : L('Tawq Ops here. I am listening and following the reports and drones.', 'معك طَوْق في غرفة العمليات. أسمعك، وأتابع البلاغات والدرونات.') } },
+      onMessage: ({ message, source }) => { if (gen !== V.gen || !message || message.startsWith('[LIVE UPDATE]')) return; if (source === 'user') V.lastUser = Date.now(); push(source === 'user' ? 'user' : 'assistant', message, source === 'user' ? 'voice' : 'claude-voice'); dockLine(message, source === 'user' ? 'user' : 'agent'); },
+      onModeChange: ({ mode }) => { if (gen !== V.gen) return; if (mode !== 'speaking' && V.mode === 'speaking') V.lastAgentEnd = Date.now(); else if (mode === 'speaking' && window.speechSynthesis) speechSynthesis.cancel(); vstate(mode === 'speaking' ? 'speaking' : 'listening'); if (mode !== 'speaking') flushQ(); },
+      onVadScore: ({ vadScore }) => { if (vadScore > 0.6) V.lastUser = Date.now(); },
       onDisconnect: () => { if (gen !== V.gen) return; V.conv = null;
         if (V.on && Date.now() - V.t0 < 8000 && ++V.quick >= 2) { freeStart(L('ElevenLabs keeps closing the call (credits used up?)', 'ElevenLabs يغلق المكالمة (ربما نفد الرصيد)')); return; }
         if (V.on) { vstate('connecting'); setTimeout(() => V.on && !V.conv && gen === V.gen && voiceStart(true), Math.min(8000, 1500 * ++V.retry)); } },
       onError: (e) => console.warn('voice', e) });
     V.starting = false;
     if (gen !== V.gen || !V.on) { try { conv.endSession(); } catch (e) { /* closed */ } return; }   // stopped while connecting
-    V.conv = conv; V.retry = 0; V.t0 = Date.now(); vstate('listening'); flushQ();
+    freeStop(); V.conv = conv; V.retry = 0; V.t0 = Date.now(); vstate('listening'); flushQ();
   } catch (e) {
     V.starting = false; if (gen !== V.gen) return;
     console.warn('ElevenLabs', e); V.conv = null;
@@ -250,15 +257,17 @@ function voiceStop(byUser) { if (byUser) store('tawq.ops.voice', 'off'); freeSto
 function flushQ() {
   clearTimeout(V.qTimer); V.qTimer = null;
   if (!V.conv || !V.q.length) return;
-  if (V.mode === 'speaking' || Date.now() - V.lastSend < 3500) { V.qTimer = setTimeout(flushQ, 1200); return; }
-  const items = V.q.splice(0); V.lastSend = Date.now();
+  // never cut in: wait until the rescuer has been quiet, the agent has finished its answer and no tool is running
+  const now = Date.now(), urgent = V.q.some((x) => x.u), quietUser = now - V.lastUser > (urgent ? 4000 : 9000);
+  if (V.mode === 'speaking' || !quietUser || now - V.lastAgentEnd < 3000 || now - V.lastTool < 5000 || now - V.lastSend < 8000) { V.qTimer = setTimeout(flushQ, 1500); return; }
+  const items = V.q.splice(0).map((x) => x.t); V.lastSend = Date.now();
   try { V.conv.sendUserMessage('[LIVE UPDATE] ' + (items.length === 1 ? items[0] : items.length + ' updates: ' + items.join(' | '))); } catch (e) { /* dropped */ }
 }
-function toVoice(text, important) {
+function toVoice(text, important, urgent) {
   if (!V.on) return false;
   if (V.free) { if (important) fsay(text); return true; }                                // voice is off: caller may use the browser voice
   if (!important) { if (V.conv) { try { V.conv.sendContextualUpdate('[LIVE UPDATE] ' + text); } catch (e) { /* closed */ } } return true; }
-  V.q.push(text); if (V.q.length > 6) V.q.splice(0, V.q.length - 6); flushQ(); return true;
+  V.q.push({ t: text, u: !!urgent }); if (V.q.length > 6) V.q.splice(0, V.q.length - 6); flushQ(); return true;
 }
 
 
@@ -266,6 +275,7 @@ function toVoice(text, important) {
    Used automatically when ElevenLabs cannot start (no credits, offline). Same tools, same updates. */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function freeStart(reason) {
+  if (V.conv) return;
   if (!SR) { T.toast(L('Voice is unavailable: ', 'الصوت غير متاح: ') + reason + L('. Open the portal in Chrome for the backup voice.', '. افتح البوابة في كروم لاستخدام الصوت الاحتياطي.')); voiceStop(); return; }
   V.gen++; V.starting = false; V.conv = null; V.on = true; V.free = true; V.q = [];
   vstate('listening'); dockLine(reason + L(' · using the backup voice', ' · أستخدم الصوت الاحتياطي'), 'agent');
