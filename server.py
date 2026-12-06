@@ -9,6 +9,7 @@ API
   PATCH /api/reports/<id>       -> merge fields into one report
   GET   /api/stream             -> Server-Sent Events: {"type":"all","reports":[...]} then {"type":"upsert","report":{...}}
   POST  /api/reset              -> back to the demo cases (header X-Tawq-Admin must match TAWQ_ADMIN_KEY)
+  POST  /api/agent              -> ops assistant: {"question", "snapshot", "history", "lang"} -> {"answer"} (needs ANTHROPIC_API_KEY)
 """
 import json
 import os
@@ -16,13 +17,29 @@ import queue
 import re
 import threading
 import time
+import urllib.error
+import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("TAWQ_DATA", os.path.join(ROOT, "reports.json"))
 SEED = os.path.join(ROOT, "data", "seed.json")
 ADMIN = os.environ.get("TAWQ_ADMIN_KEY", "")
-ION_TOKEN = os.environ.get("TAWQ_ION_TOKEN", "")  # Cesium ion token for the Google 3D drone view (set it on the host, never in the repo)
+ION_TOKEN = os.environ.get("TAWQ_ION_TOKEN", "")
+AGENT_KEY = os.environ.get("ANTHROPIC_API_KEY", "")          # Claude API key for the ops assistant (set on the host, never in the repo)
+AGENT_MODEL = os.environ.get("TAWQ_AGENT_MODEL", "claude-haiku-5-5")
+AGENT_URL = os.environ.get("TAWQ_AGENT_URL", "https://api.anthropic.com/v1/messages")
+AGENT_HITS = {}                                               # ip -> recent request times, simple rate limit
+AGENT_SYSTEM = (
+    "You are Tawq Ops, the assistant inside the Tawq maritime search-and-rescue portal used by rescuers in Saudi Arabia "
+    "(Red Sea and Arabian Gulf). You are given a live snapshot of the dashboard: reports with status, priority, location and "
+    "details, and drone missions with each drone's state, battery, position, search coverage and detections. "
+    "Answer the rescuer's question using only that snapshot. Lead with what matters for action, keep it short (2-6 sentences "
+    "or a short list), give numbers with units and case IDs, and say plainly when the snapshot does not contain something. "
+    "Never invent positions, people or detections. Drone telemetry is simulated from the mission plan; a detection is a model "
+    "alert to be confirmed by the crew. You support decisions; the incident commander decides. "
+    "Reply in the language of the question (Arabic if it is asked in Arabic). Plain text, no markdown headings."
+)  # Cesium ion token for the Google 3D drone view (set it on the host, never in the repo)
 MAX_REPORTS = 500
 MAX_BODY = 512 * 1024
 ID_RE = re.compile(r"^[A-Za-z0-9_\-]{3,40}$")
@@ -149,6 +166,8 @@ class Handler(SimpleHTTPRequestHandler):
                 save()
             broadcast({"type": "upsert", "report": r})
             return self._json(200, {"ok": True})
+        if path == "/api/agent":
+            return self._agent()
         if path == "/api/reset":
             if not ADMIN or self.headers.get("X-Tawq-Admin") != ADMIN:
                 return self._json(403, {"error": "forbidden"})
@@ -179,6 +198,53 @@ class Handler(SimpleHTTPRequestHandler):
             save()
         broadcast({"type": "upsert", "report": r})
         return self._json(200, {"ok": True})
+
+    def _agent(self):
+        if not AGENT_KEY:
+            return self._json(501, {"error": "no_key"})
+        ip = (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[0].strip()
+        now = time.time()
+        hits = [t for t in AGENT_HITS.get(ip, []) if now - t < 600]
+        if len(hits) >= 40:
+            return self._json(429, {"error": "Too many questions, wait a few minutes"})
+        AGENT_HITS[ip] = hits + [now]
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= 0 or n > 120000:
+                return self._json(413, {"error": "request too large"})
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except (ValueError, json.JSONDecodeError):
+            return self._json(400, {"error": "bad json"})
+        q = str(body.get("question", ""))[:1500].strip()
+        snap = str(body.get("snapshot", ""))[:90000]
+        if not q:
+            return self._json(400, {"error": "empty question"})
+        msgs = []
+        for h in (body.get("history") or [])[-6:]:
+            role = "assistant" if h.get("role") == "assistant" else "user"
+            text = str(h.get("text", ""))[:1200]
+            if text and (not msgs or msgs[-1]["role"] != role):
+                msgs.append({"role": role, "content": text})
+        while msgs and msgs[0]["role"] != "user":
+            msgs.pop(0)
+        if msgs and msgs[-1]["role"] == "user":
+            msgs.pop()
+        msgs.append({"role": "user", "content": "DASHBOARD SNAPSHOT (live):\n" + snap + "\n\nRESCUER QUESTION:\n" + q})
+        req = urllib.request.Request(AGENT_URL, method="POST",
+            data=json.dumps({"model": AGENT_MODEL, "max_tokens": 700, "system": AGENT_SYSTEM, "messages": msgs}).encode(),
+            headers={"content-type": "application/json", "x-api-key": AGENT_KEY, "anthropic-version": "2023-06-01"})
+        try:
+            with urllib.request.urlopen(req, timeout=45) as r:
+                out = json.loads(r.read())
+            text = "".join(c.get("text", "") for c in out.get("content", []) if c.get("type") == "text").strip()
+            return self._json(200, {"answer": text or "No answer.", "model": AGENT_MODEL})
+        except urllib.error.HTTPError as e:
+            detail = e.read()[:300].decode("utf-8", "replace")
+            print("agent error", e.code, detail, flush=True)
+            return self._json(502, {"error": "Claude API error %s" % e.code})
+        except Exception as e:  # network, timeout
+            print("agent error", e, flush=True)
+            return self._json(502, {"error": "Claude API unreachable"})
 
     def _stream(self):
         self.send_response(200)

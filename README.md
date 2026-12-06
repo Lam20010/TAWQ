@@ -8,6 +8,16 @@ Maritime search and rescue for Saudi Arabia's Red Sea and Gulf coasts. Capstone 
 
 - **3D drone view** (`/#fly`): the selected case's drone search in Google's photorealistic 3D (CesiumJS), synced with the dashboard's simulation. Overview, free camera, 3rd person and 1st person with a live HUD and YOLO-style detection boxes. Open it from the sidebar or the planner's **View in 3D** button.
 
+- **Ops assistant** (button at the bottom right of every portal page): reads the whole dashboard for rescuers (every report, its status and priority, and what each drone is doing), posts updates by itself (new reports, status changes, drones launched, scanning, returning, low battery, person detected, search complete), reads them aloud in Arabic or English, and answers typed or spoken questions.
+
+## Ops assistant (Claude API key)
+
+The assistant answers with Claude through the server, so the key never reaches the browser:
+- locally: `set ANTHROPIC_API_KEY=your-key` (Windows) or `export ANTHROPIC_API_KEY=your-key`, then `python server.py`
+- on Render: Environment → `ANTHROPIC_API_KEY`
+- optional: `TAWQ_AGENT_MODEL` (default `claude-haiku-5-5`)
+Without a key it still gives updates and answers the common questions (briefing, drones, urgent cases, detections, any case ID) from built-in rules. Each visitor is limited to 40 questions per 10 minutes.
+
 ## Google 3D (Cesium ion token)
 
 The 3D drone view needs a free Cesium ion token (ion.cesium.com → Access Tokens). Keep it out of the repo:

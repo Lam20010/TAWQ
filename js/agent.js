@@ -1,0 +1,192 @@
+/* TAWQ ops assistant: reads the whole dashboard (reports, statuses, drone missions) for the rescuers,
+   posts updates by itself when something changes, reads them aloud, and answers questions.
+   Answers come from Claude through the server (/api/agent, needs ANTHROPIC_API_KEY), or from Claude inside the
+   Claude app (window.claude 'sample'), or from built-in rules when neither is available. */
+{
+const T = window.TAWQ, $ = (id) => document.getElementById(id), esc = T.esc;
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+const A = { list: [], open: false, unread: 0, voice: store('tawq.agent.voice') === '1', log: [], prev: null, simSeen: {}, busy: false, rec: null };
+const isAr = () => ((window.TAWQ_PORTAL_UI && window.TAWQ_PORTAL_UI.lang) || document.documentElement.lang || 'en').startsWith('ar');
+const L = (en, ar) => (isAr() ? ar : en);
+const EV = (r) => (T.EVENTS[r.event] || T.EVENTS.other);
+const evName = (r) => (isAr() ? EV(r).ar : EV(r).label);
+const ST_AR = { new: 'جديد', confirmed: 'مؤكد', dispatched: 'تم الإرسال', searching: 'جارٍ البحث', found: 'تم العثور', closed: 'مغلق' };
+const MODE = { search: ['searching its lane', 'يمسح مساره'], transit: ['flying to the search area', 'في الطريق لمنطقة البحث'], rtb: ['returning to base', 'عائد للقاعدة'], landed: ['landed', 'هبط'] };
+const stName = (s) => (isAr() ? ST_AR[s] || s : s);
+const mins = (ms) => Math.max(0, Math.round((Date.now() - ms) / 60000));
+
+/* ---------- read the dashboard ---------- */
+function mission(r) {
+  if (!r.sim) return null;
+  let m; try { m = T.simModel(r.sim); } catch (e) { return null; }
+  const t = T.simClock(r.sim), p = m.p, A2 = 4 * p.R * p.R;
+  const drones = m.drones.map((d) => {
+    const ps = m.posAt(d, t), [la, lo] = m.toLL(ps.xy), home = d.seg[0].a;
+    return { id: d.id, mode: ps.mode, lat: +la.toFixed(5), lon: +lo.toFixed(5), km: +(Math.hypot(ps.xy[0] - home[0], ps.xy[1] - home[1]) / 1000).toFixed(2),
+      battery: Math.round(Math.max(5, 100 - (Math.min(t, d.full) / (p.endurance * 60)) * 82)), homeIn: Math.max(0, Math.round(d.full - t)) };
+  });
+  const cov = Math.min(1, m.drones.reduce((a, d) => a + d.seg.reduce((b, s) => b + (s.mode === 'search' ? Math.max(0, Math.min(t, s.t1) - s.t0) * p.v : 0), 0), 0) * p.fw / A2);
+  const hit = m.firstHit && t >= m.firstHit.t ? m.firstHit : null;
+  let hitLL = null; if (hit) { const ob = m.objs.find((o) => o.id === hit.obj); if (ob) hitLL = m.toLL(m.objAt(ob, t)).map((x) => +x.toFixed(5)); }
+  const alerts = m.events.filter((e) => e.t <= t);
+  return { t: Math.round(t), end: Math.round(m.end), paused: !!r.sim.paused, speed: r.sim.speed, base: p.baseName, alt: p.alt, areaKm: +(2 * p.R / 1000).toFixed(1),
+    coverage: Math.round(cov * 100), POD: p.POD, drones, hit: hit ? { drone: hit.drone, t: Math.round(hit.t), conf: hit.conf, at: hitLL } : null,
+    alerts: alerts.length, falseAlerts: alerts.filter((e) => e.fp).length, done: t >= m.end };
+}
+function caseInfo(r) {
+  const last = (r.updates || []).slice(-1)[0];
+  return { id: r.id, status: r.status, priority: r.level, score: r.score, event: EV(r).label, people: r.people, vulnerable: !!r.vulnerable,
+    lifejacket: r.flotation, lastSeenMin: mins(r.lastSeenAt || r.createdAt), reportedMin: mins(r.createdAt), place: r.locText || '', lat: r.lat, lon: r.lon,
+    locSource: r.locSource, description: r.description || r.summary || '', channel: r.channel, contact: r.contact ? 'yes' : 'no',
+    lastUpdate: last ? `${last.s} · ${last.note || ''} · ${mins(last.t)} min ago` : '', mission: mission(r) };
+}
+function snapshot() {
+  const list = A.list, act = list.filter(T.ACTIVE).sort((a, b) => b.score - a.score), done = list.filter((r) => !T.ACTIVE(r)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+  const counts = {}; T.STATUSES.forEach((s) => (counts[s] = list.filter((r) => r.status === s).length));
+  return JSON.stringify({ now: new Date().toISOString(), portalPage: location.hash || '#ops', counts, active: act.slice(0, 20).map(caseInfo), recentClosed: done.map(caseInfo) });
+}
+
+/* ---------- built-in answers (no AI key) ---------- */
+function brief() {
+  const act = A.list.filter(T.ACTIVE).sort((a, b) => b.score - a.score);
+  if (!act.length) return L('No active reports right now. All cases are found or closed.', 'لا توجد بلاغات نشطة الآن. كل الحالات تم العثور عليها أو أُغلقت.');
+  const crit = act.filter((r) => r.level === 'critical').length, flying = act.filter((r) => r.sim && mission(r) && !mission(r).done).length;
+  let s = L(`${act.length} active report${act.length > 1 ? 's' : ''}` + (crit ? `, ${crit} critical` : '') + (flying ? `, ${flying} with drones flying` : '') + '. ',
+    `${act.length} بلاغ نشط` + (crit ? `، منها ${crit} حرجة` : '') + (flying ? `، و${flying} فيها درونات تطير` : '') + '. ');
+  act.slice(0, 3).forEach((r) => { s += caseLine(r) + ' '; });
+  return s.trim();
+}
+function caseLine(r) {
+  const m = mission(r), ls = mins(r.lastSeenAt || r.createdAt);
+  let s = L(`${r.id}: ${evName(r)}, ${r.people} ${r.people > 1 ? 'people' : 'person'}${r.vulnerable ? ' (vulnerable)' : ''}${r.flotation === false ? ', no life jacket' : ''}, at ${r.locText || 'unknown place'}, last seen ${ls} min ago, status ${r.status}, priority ${r.level}.`,
+    `${r.id}: ${evName(r)}، ${r.people} ${r.people > 1 ? 'أشخاص' : 'شخص'}${r.vulnerable ? ' (فئة ضعيفة)' : ''}${r.flotation === false ? '، بدون سترة نجاة' : ''}، في ${r.locText || 'موقع غير معروف'}، آخر مشاهدة قبل ${ls} دقيقة، الحالة ${stName(r.status)}، الأولوية ${r.level}.`);
+  if (m) s += ' ' + (m.hit ? L(`Person detected by ${m.hit.drone} at T+${T.fmtDur(m.hit.t)} (confidence ${m.hit.conf}) near ${m.hit.at}.`, `تم رصد الشخص بواسطة ${m.hit.drone} عند T+${T.fmtDur(m.hit.t)} (ثقة ${m.hit.conf}) قرب ${m.hit.at}.`)
+    : m.done ? L(`Drone search finished with ${m.coverage}% of the area covered and no detection.`, `انتهى بحث الدرونات بتغطية ${m.coverage}% دون رصد.`)
+    : L(`${m.drones.length} drones from ${m.base}, ${m.coverage}% of the area searched.`, `${m.drones.length} درونات من ${m.base}، تم مسح ${m.coverage}% من المنطقة.`));
+  return s;
+}
+function dronesText() {
+  const fl = A.list.filter((r) => r.sim && T.ACTIVE(r)); if (!fl.length) return L('No drones are flying. Launch a drone search from a case on the Dashboard.', 'لا توجد درونات تطير. أطلق بحث الدرونات من بلاغ في لوحة القيادة.');
+  return fl.map((r) => { const m = mission(r); if (!m) return '';
+    return `${r.id}: ` + m.drones.map((d) => L(`${d.id} is ${MODE[d.mode][0]}, battery ${d.battery}%, ${d.km} km from ${m.base}`, `${d.id} ${MODE[d.mode][1]}، البطارية ${d.battery}%، على بعد ${d.km} كم من ${m.base}`)).join('; ') + '.'; }).join(' ');
+}
+function localAnswer(q) {
+  const t = q.toLowerCase(), id = (q.match(/TQ-\d{4}-\d{4}/i) || [])[0], has = (...w) => w.some((x) => t.includes(x));
+  if (id) { const r = A.list.find((x) => x.id.toLowerCase() === id.toLowerCase()); return r ? caseLine(r) + (r.description ? ' ' + r.description : '') : L(`I can't find ${id} on the dashboard.`, `لا أجد ${id} في لوحة القيادة.`); }
+  if (has('drone', 'درون', 'طائر', 'battery', 'بطار')) return dronesText();
+  if (has('found', 'detect', 'عثر', 'رصد', 'وجد')) { const hits = A.list.map((r) => [r, mission(r)]).filter(([, m]) => m && m.hit);
+    return hits.length ? hits.map(([r]) => caseLine(r)).join(' ') : L('No person has been detected by the drones yet.', 'لم يتم رصد أي شخص بالدرونات حتى الآن.'); }
+  if (has('critical', 'priority', 'urgent', 'حرج', 'أولوي', 'عاجل', 'إلحاح', 'الحاح')) { const c = A.list.filter(T.ACTIVE).sort((a, b) => b.score - a.score).slice(0, 3); return c.length ? c.map(caseLine).join(' ') : brief(); }
+  if (has('new', 'جديد')) { const n = A.list.filter((r) => r.status === 'new'); return n.length ? n.map(caseLine).join(' ') : L('No new unconfirmed reports.', 'لا توجد بلاغات جديدة غير مؤكدة.'); }
+  return brief() + ' ' + L('(Built-in answers only. Add an ANTHROPIC_API_KEY on the server for full questions.)', '(إجابات مدمجة فقط. أضف ANTHROPIC_API_KEY في الخادم للأسئلة الكاملة.)');
+}
+
+/* ---------- ask ---------- */
+async function ask(q) {
+  q = q.trim(); if (!q || A.busy) return;
+  push('user', q); A.busy = true; setBusy(true);
+  const history = A.log.filter((m) => m.role === 'user' || m.role === 'assistant').slice(-7, -1).map((m) => ({ role: m.role, text: m.text }));
+  let ans = null, how = '';
+  try {
+    const r = await fetch('api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, snapshot: snapshot(), history, lang: isAr() ? 'ar' : 'en' }) });
+    if (r.ok) { ans = (await r.json()).answer; how = 'claude'; }
+    else if (r.status === 429) { ans = (await r.json()).error; how = 'limit'; }
+  } catch (e) { /* no server */ }
+  if (!ans) {
+    const sample = await T.useCap('sample');
+    if (sample) { try { ans = await sample.text('You are Tawq Ops, assistant for maritime search-and-rescue rescuers in Saudi Arabia. Use only this live dashboard snapshot, be brief, give case IDs and numbers, never invent, reply in the language of the question.\nSNAPSHOT:\n' + snapshot() + '\nQUESTION: ' + q, { modelTier: 'quick' }); how = 'claude'; } catch (e) { ans = null; } }
+  }
+  if (!ans) { ans = localAnswer(q); how = 'rules'; }
+  A.busy = false; setBusy(false);
+  push('assistant', ans, how);
+  speak(ans);
+}
+
+/* ---------- updates it posts by itself ---------- */
+function watch(list) {
+  A.list = list;
+  const cur = {}; list.forEach((r) => { cur[r.id] = { s: r.status, sim: r.sim ? r.sim.seed : null }; });
+  if (A.prev) {
+    list.forEach((r) => {
+      const p = A.prev[r.id];
+      if (!p) update(L(`New report ${r.id}: ${evName(r)} at ${r.locText || 'unknown place'}, ${r.people} ${r.people > 1 ? 'people' : 'person'}, priority ${r.level}.`, `بلاغ جديد ${r.id}: ${evName(r)} في ${r.locText || 'موقع غير معروف'}، ${r.people} ${r.people > 1 ? 'أشخاص' : 'شخص'}، الأولوية ${r.level}.`), r.level === 'critical');
+      else if (p.s !== r.status) update(L(`${r.id} is now ${r.status}.`, `${r.id} أصبحت حالته: ${stName(r.status)}.`));
+      if (p && !p.sim && r.sim) { const m = mission(r); update(L(`Drones launched for ${r.id}: ${m ? m.drones.map((d) => d.id).join(', ') + ' from ' + m.base : ''}.`, `تم إطلاق الدرونات لـ ${r.id}: ${m ? m.drones.map((d) => d.id).join('، ') + ' من ' + m.base : ''}.`)); }
+    });
+  }
+  A.prev = cur;
+}
+function tickMissions() {
+  A.list.filter((r) => r.sim && T.ACTIVE(r)).forEach((r) => {
+    const m = mission(r); if (!m) return;
+    const k = r.id + ':' + r.sim.seed, seen = A.simSeen[k] || (A.simSeen[k] = { modes: {}, hit: !!m.hit, done: m.done, low: {} });
+    m.drones.forEach((d) => {
+      const before = seen.modes[d.id];
+      if (before && before !== d.mode) {
+        if (d.mode === 'search') update(L(`${d.id} reached the search area for ${r.id} and started scanning.`, `${d.id} وصل منطقة البحث لـ ${r.id} وبدأ المسح.`));
+        if (d.mode === 'rtb') update(L(`${d.id} is returning to ${m.base} (battery ${d.battery}%).`, `${d.id} عائد إلى ${m.base} (البطارية ${d.battery}%).`));
+        if (d.mode === 'landed') update(L(`${d.id} landed at ${m.base}.`, `${d.id} هبط في ${m.base}.`));
+      }
+      seen.modes[d.id] = d.mode;
+      if (d.battery <= 25 && !seen.low[d.id] && d.mode !== 'landed') { seen.low[d.id] = 1; update(L(`${d.id} battery is low (${d.battery}%).`, `بطارية ${d.id} منخفضة (${d.battery}%).`)); }
+    });
+    if (m.hit && !seen.hit) { seen.hit = true; update(L(`Person detected for ${r.id} by ${m.hit.drone}, confidence ${m.hit.conf}, at ${m.hit.at}. Confirm with the crew.`, `تم رصد شخص في ${r.id} بواسطة ${m.hit.drone}، الثقة ${m.hit.conf}، عند ${m.hit.at}. يرجى التأكيد مع الفريق.`), true); }
+    if (m.done && !seen.done) { seen.done = true; update(L(`Drone search for ${r.id} is complete: ${m.coverage}% of the area covered${m.hit ? '' : ', no detection'}.`, `اكتمل بحث الدرونات لـ ${r.id}: تغطية ${m.coverage}%${m.hit ? '' : '، دون رصد'}.`)); }
+  });
+}
+function update(text, urgent) { push('update', text, urgent ? 'urgent' : ''); speak(text); if (!A.open) { A.unread++; badge(); } }
+
+/* ---------- voice ---------- */
+function speak(text) {
+  if (!A.voice || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text.replace(/TQ-(\d{4})-(\d{4})/g, 'case $2'));
+  const ar = /[؀-ۿ]/.test(text); u.lang = ar ? 'ar-SA' : 'en-US'; u.rate = 1.02;
+  const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith(ar ? 'ar' : 'en')); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function listen() {
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!R) { T.toast(L('Voice input needs Chrome or Edge', 'الإدخال الصوتي يحتاج كروم أو إيدج')); return; }
+  if (A.rec) { A.rec.stop(); return; }
+  const rec = A.rec = new R(); rec.lang = isAr() ? 'ar-SA' : 'en-US'; rec.interimResults = true;
+  $('ag-mic').setAttribute('aria-pressed', 'true');
+  rec.onresult = (e) => { const txt = Array.from(e.results).map((x) => x[0].transcript).join(' '); $('ag-in').value = txt; if (e.results[e.results.length - 1].isFinal) { rec.stop(); ask(txt); $('ag-in').value = ''; } };
+  rec.onend = () => { A.rec = null; $('ag-mic').setAttribute('aria-pressed', 'false'); };
+  rec.onerror = () => { T.toast(L('Microphone not available', 'الميكروفون غير متاح')); };
+  rec.start();
+}
+
+/* ---------- panel ---------- */
+function push(role, text, tag) {
+  A.log.push({ role, text, tag, t: Date.now() }); if (A.log.length > 120) A.log.shift();
+  const el = document.createElement('div'); el.className = 'ag-m ' + role + (tag ? ' ' + tag : '');
+  const who = role === 'user' ? L('You', 'أنت') : role === 'update' ? L('Update', 'تحديث') : 'Tawq Ops';
+  const src = tag === 'rules' ? L(' · built-in', ' · مدمج') : tag === 'claude' ? ' · Claude' : '';
+  el.innerHTML = `<small>${esc(who)} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${src}</small><p></p>`;
+  el.querySelector('p').textContent = text; el.dir = 'auto';
+  const box = $('ag-log'); box.appendChild(el); box.scrollTop = box.scrollHeight;
+}
+function setBusy(b) { $('ag-typing').hidden = !b; $('ag-send').disabled = b; if (b) { const box = $('ag-log'); box.scrollTop = box.scrollHeight; } }
+function badge() { const b = $('ag-badge'); b.textContent = A.unread; b.hidden = !A.unread; }
+function toggle(open) {
+  A.open = open ?? !A.open; $('ag-panel').hidden = !A.open; $('ag-fab').setAttribute('aria-expanded', String(A.open));
+  if (A.open) { A.unread = 0; badge(); setTimeout(() => $('ag-in').focus(), 50); if (!A.log.some((m) => m.role !== 'update')) push('assistant', L('Hi, I am Tawq Ops. I watch every report and drone for you and post updates here. Ask me anything about the cases, or press Brief me.', 'مرحباً، أنا مساعد طوق. أتابع كل البلاغات والدرونات وأنشر التحديثات هنا. اسألني عن أي حالة، أو اضغط «لخّص لي».')); }
+}
+function setVoice(on) { A.voice = on; store('tawq.agent.voice', on ? '1' : '0'); $('ag-voice').setAttribute('aria-pressed', String(on)); if (!on && window.speechSynthesis) speechSynthesis.cancel(); }
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (!$('ag-fab')) return;
+  $('ag-fab').onclick = () => toggle();
+  $('ag-x').onclick = () => toggle(false);
+  $('ag-voice').onclick = () => setVoice(!A.voice);
+  setVoice(A.voice);
+  $('ag-mic').onclick = listen;
+  $('ag-form').onsubmit = (e) => { e.preventDefault(); const v = $('ag-in').value; $('ag-in').value = ''; ask(v); };
+  $('ag-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (!b) return;
+    const q = { brief: L('Brief me on everything happening now.', 'لخّص لي كل ما يحدث الآن.'), drones: L('What are the drones doing?', 'ماذا تفعل الدرونات الآن؟'), crit: L('Which reports are most urgent and why?', 'ما أكثر البلاغات إلحاحاً ولماذا؟'), found: L('Has anyone been found or detected?', 'هل تم العثور على أحد أو رصده؟') }[b.dataset.q];
+    ask(q); });
+  T.store.on(watch);
+  setInterval(tickMissions, 2000);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && A.open) toggle(false); });
+});
+}
