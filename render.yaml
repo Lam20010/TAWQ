@@ -13,5 +13,7 @@ services:
         value: "3.12.7"
       - key: TAWQ_ADMIN_KEY
         generateValue: true
+      - key: ANTHROPIC_API_KEY   # Claude API key for the ops assistant; paste it in Render > Environment
+        sync: false
       - key: TAWQ_ION_TOKEN   # Cesium ion token for the Google 3D drone view; paste it in Render > Environment
         sync: false
