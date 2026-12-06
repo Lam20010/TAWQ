@@ -22,6 +22,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("TAWQ_DATA", os.path.join(ROOT, "reports.json"))
 SEED = os.path.join(ROOT, "data", "seed.json")
 ADMIN = os.environ.get("TAWQ_ADMIN_KEY", "")
+ION_TOKEN = os.environ.get("TAWQ_ION_TOKEN", "")  # Cesium ion token for the Google 3D drone view (set it on the host, never in the repo)
 MAX_REPORTS = 500
 MAX_BODY = 512 * 1024
 ID_RE = re.compile(r"^[A-Za-z0-9_\-]{3,40}$")
@@ -126,6 +127,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(200, ordered())
         if path == "/api/stream":
             return self._stream()
+        if path == "/api/config":
+            return self._json(200, {"ionToken": ION_TOKEN})
         if path in ("/", ""):
             self.path = "/index.html"
         if path.endswith((".py", ".json")) and path.startswith(("/server", "/reports")):
