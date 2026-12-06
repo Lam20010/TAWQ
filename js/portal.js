@@ -35,7 +35,7 @@ window.addEventListener('hashchange', route);
 
 /* ---------- map ---------- */
 function initMap() {
-  P.map = T.makeMap('map', { theme: 'light', imagery: 'natural', terrain: true, pitch: 52, bearing: -12, center: [44.6, 23.4], zoom: 4.7 });
+  P.map = T.makeMap('map', { theme: 'light', imagery: document.documentElement.dataset.theme === 'dark' ? 'night' : 'natural', terrain: true, pitch: 52, bearing: -12, center: [44.6, 23.4], zoom: 4.7 }); T.portalMap = P.map;
   const m = P.map;
   m.on('tawq:ready', () => {
     P.ready = true;
@@ -121,13 +121,13 @@ function renderCond(r) {
   el.innerHTML = `<div class="card-h"><h2>Sea &amp; flight conditions</h2><span class="sub">${r ? esc(r.locText || r.id) : 'Jeddah'}${r && r.cond ? ' · observed' : ' · typical'}</span></div>
   <div class="cond-grid">
     <div class="cond">${ico('wind', 22)}<div><b>${c.windKt} kt</b><small>Wind from ${T.dirName(c.windFrom)} · BF ${bf}</small></div></div>
-    <div class="cond">${ico('wave', 22)}<div><b>${T.waveHeight(c.windKt)} m</b><small>Waves · ${T.BF_NAME[bf]}</small></div></div>
     <div class="cond">${ico('current', 22)}<div><b>${c.curKn} kn</b><small>Current to ${T.dirName(c.curTo)}</small></div></div>
     <div class="cond">${ico('temp', 22)}<div><b>${c.waterC} °C</b><small>Water · ${esc(T.survival(c.waterC).split(' (')[0])}</small></div></div>
-    <div class="cond">${ico('sun', 22)}<div><b>${sun.toFixed(0)}°</b><small>Sun · ${light}</small></div></div>
     <div class="cond">${ico('drone', 22)}<div><b style="color:${flyOk ? '#5fe0b5' : '#FF6B6B'}">${flyOk ? 'Fly' : 'No-fly'}</b><small>Drone limit 30 kt</small></div></div>
   </div>
-  ${r && r.lat != null ? `<form class="edit-cond" id="cond-form"><label>Wind kt<input name="windKt" type="number" min="0" max="80" value="${c.windKt}"></label><label>From °<input name="windFrom" type="number" min="0" max="359" step="5" value="${c.windFrom}"></label><label>Visibility km<input name="visKm" type="number" min="0" max="30" step="0.5" value="${c.visKm}"></label><label>Current kn<input name="curKn" type="number" min="0" max="5" step="0.1" value="${c.curKn}"></label><label>To °<input name="curTo" type="number" min="0" max="359" step="5" value="${c.curTo}"></label><label>Water °C<input name="waterC" type="number" min="0" max="36" step="0.5" value="${c.waterC}"></label></form><p class="fine">Typical values for the area and month until you enter observed ones; they feed drift, sea state and detection odds.</p>` : ''}`;
+  <p class="fine">Waves ${T.waveHeight(c.windKt)} m · ${T.BF_NAME[bf]} · ${light}</p>
+  ${r && r.lat != null ? `<details class="more" data-more="cond" ${P.more && P.more.cond ? 'open' : ''}><summary>Edit observed conditions</summary><form class="edit-cond" id="cond-form"><label>Wind kt<input name="windKt" type="number" min="0" max="80" value="${c.windKt}"></label><label>From °<input name="windFrom" type="number" min="0" max="359" step="5" value="${c.windFrom}"></label><label>Visibility km<input name="visKm" type="number" min="0" max="30" step="0.5" value="${c.visKm}"></label><label>Current kn<input name="curKn" type="number" min="0" max="5" step="0.1" value="${c.curKn}"></label><label>To °<input name="curTo" type="number" min="0" max="359" step="5" value="${c.curTo}"></label><label>Water °C<input name="waterC" type="number" min="0" max="36" step="0.5" value="${c.waterC}"></label></form><p class="fine">Typical values for the area and month until you enter observed ones; they feed drift, sea state and detection odds.</p></details>` : ''}`;
+  el.querySelectorAll('details[data-more]').forEach((d) => d.ontoggle = () => { P.more = P.more || {}; P.more[d.dataset.more] = d.open; });
   const f = $('cond-form');
   if (f) f.onchange = async () => { const fd = Object.fromEntries(new FormData(f)); const cond = {}; for (const k in fd) cond[k] = T.num(fd[k], 0); await T.store.patch(r.id, { cond }); };
 }
@@ -143,9 +143,17 @@ function renderPlan(r) {
   <form class="plan-in" id="plan-form">
     <label>Object<select name="obj"><option value="piw_vest">Person, life jacket</option><option value="piw">Person, no flotation</option><option value="raft">Life raft</option><option value="jetski">Jet ski</option><option value="boat">Small boat</option></select></label>
     <label>Drones<select name="n">${[1, 2, 3, 4].map((n) => `<option ${n === i.nDrones ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <details class="more wide2" data-more="alt" ${P.more && P.more.alt ? 'open' : ''}><summary>Flight settings</summary><div class="plan-in">
     <label>Altitude ${i.alt} m<input name="alt" type="range" min="25" max="120" step="5" value="${i.alt}"></label>
-    <label>Speed ${i.droneSpeed} m/s<input name="v" type="range" min="8" max="22" step="1" value="${i.droneSpeed}"></label>
+    <label>Speed ${i.droneSpeed} m/s<input name="v" type="range" min="8" max="22" step="1" value="${i.droneSpeed}"></label></div></details>
   </form>
+  <div class="plan-key">
+    <div><small>Search area</small><b>${pl.areaKm2.toFixed(1)} km²</b></div>
+    <div><small>Search time</small><b>${pl.searchMin.toFixed(0)} min</b></div>
+    <div class="hi"><small>Chance of success</small><b>${(pl.POS * 100).toFixed(0)}%</b></div>
+    <div><small>Survival time</small><b>${esc(pl.survival)}</b></div>
+  </div>
+  <details class="more" data-more="tech" ${P.more && P.more.tech ? 'open' : ''}><summary>Technical details</summary>
   <div class="plan-out">
     <div class="wide"><span><small>Datum (most likely position now)</small><b class="mono">${pl.datum[0].toFixed(4)}, ${pl.datum[1].toFixed(4)}</b></span><span class="st-pill confirmed">${(pl.distM / 1000).toFixed(2)} km ${T.dirName(pl.dir)}</span></div>
     <div><small>Drift</small><b>${pl.speedKn.toFixed(2)} kn</b></div><div><small>Leeway</small><b>${pl.leewayKn.toFixed(2)} kn</b></div><div><small>${pl.core ? 'Sortie radius' : 'Search radius'}</small><b>${(pl.R / 1000).toFixed(2)} km</b></div>
@@ -154,10 +162,10 @@ function renderPlan(r) {
     <div><small>POC</small><b>${(pl.POC * 100).toFixed(0)}%</b></div><div><small>POD</small><b>${(pl.POD * 100).toFixed(0)}%</b></div><div class="hi"><small>POS</small><b>${(pl.POS * 100).toFixed(0)}%</b></div>
     <div><small>Search time</small><b>${pl.searchMin.toFixed(0)} min</b></div><div><small>Endurance</small><b>${pl.endurance.toFixed(0)} min</b></div><div><small>Drones for 30 min</small><b>${pl.dronesFor30}</b></div>
     <div class="wide"><span><small>Expected survival at ${i.waterC} °C</small><b>${esc(pl.survival)}</b></span><span><small>Max altitude for 10 px</small><b>${pl.altMax.toFixed(0)} m</b></span></div>
-  </div>
+  </div><p class="fine">Leeway, error and sweep-width figures are planning approximations; the YOLO detection odds use the person's size in pixels at the 1280 model input.</p></details>
   ${pl.grounded ? '<p class="warnline">Wind or visibility is beyond drone limits — dispatch a boat or helicopter.</p>' : pl.core ? `<p class="warnline">Full probable area is ±${(pl.Rfull / 1000).toFixed(1)} km; this sortie searches the most likely core first. ${pl.dronesFor30} drones would cover all of it in 30 min.</p>` : ''}
-  <div class="btnrow">${sim ? `<button class="btn" id="sim-pause" type="button">${sim.paused ? 'Resume' : 'Pause'}</button><select id="sim-sp" class="btn" aria-label="Speed">${[1, 10, 30, 60].map((s) => `<option value="${s}" ${sim.speed === s ? 'selected' : ''}>${s}×</option>`).join('')}</select><button class="btn" id="sim-rtb2" type="button">Return to base</button><button class="btn" id="sim-new" type="button">Re-plan &amp; relaunch</button>` : `<button class="btn warn" id="launch" type="button" ${pl.grounded || !T.ACTIVE(r) ? 'disabled' : ''}>Launch drone search</button>`}</div>
-  <p class="fine">Leeway, error and sweep-width figures are planning approximations; the YOLO detection odds use the person's size in pixels at the 1280 model input.</p>`;
+  <div class="btnrow">${sim ? `<button class="btn" id="sim-pause" type="button">${sim.paused ? 'Resume' : 'Pause'}</button><select id="sim-sp" class="btn" aria-label="Speed">${[1, 10, 30, 60].map((s) => `<option value="${s}" ${sim.speed === s ? 'selected' : ''}>${s}×</option>`).join('')}</select><button class="btn" id="sim-rtb2" type="button">Return to base</button><button class="btn" id="sim-new" type="button">Re-plan &amp; relaunch</button>` : `<button class="btn warn" id="launch" type="button" ${pl.grounded || !T.ACTIVE(r) ? 'disabled' : ''}>Launch drone search</button>`}</div>`;
+  el.querySelectorAll('details[data-more]').forEach((d) => d.ontoggle = () => { P.more = P.more || {}; P.more[d.dataset.more] = d.open; });
   const f = $('plan-form');
   f.obj.value = i.obj;
   f.onchange = async () => { const fd = Object.fromEntries(new FormData(f)); await T.store.patch(r.id, { planOpts: { ...o, obj: fd.obj, n: +fd.n, alt: +fd.alt, v: +fd.v } }); };
@@ -207,7 +215,7 @@ function renderKpis(list) {
 }
 function renderChips(list) {
   const counts = {}; list.filter(T.ACTIVE).forEach((r) => (counts[r.event] = (counts[r.event] || 0) + 1));
-  $('chips').innerHTML = [['all', 'All', list.filter(T.ACTIVE).length], ...Object.entries(T.EVENTS).map(([k, e]) => [k, e.label, counts[k] || 0])].map(([k, l, n]) => `<button class="chip" type="button" data-k="${k}" aria-pressed="${P.filter === k}">${k === 'all' ? '' : ico(k, 15)}${esc(l)} <span class="n">${n}</span></button>`).join('');
+  $('chips').innerHTML = [['all', 'All', list.filter(T.ACTIVE).length], ...Object.entries(T.EVENTS).map(([k, e]) => [k, e.label, counts[k] || 0]).filter(([k, , n]) => n > 0 || P.filter === k)].map(([k, l, n]) => `<button class="chip" type="button" data-k="${k}" aria-pressed="${P.filter === k}">${k === 'all' ? '' : ico(k, 15)}${esc(l)} <span class="n">${n}</span></button>`).join('');
 }
 function renderQueue(list) {
   const q = list.filter(T.ACTIVE).filter((r) => P.filter === 'all' || r.event === P.filter).sort((a, b) => b.score - a.score);

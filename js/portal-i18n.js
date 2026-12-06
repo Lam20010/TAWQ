@@ -1,0 +1,145 @@
+/* Rescue portal: English / Arabic switch and light / dark switch.
+   Arabic works by translating the portal's text as it is drawn (text, placeholders, labels),
+   so the English templates in portal.js stay the single source. Original English is kept on each node to switch back. */
+(function () {
+  const AR = {
+    // shell
+    'TAWQ': 'طَوْق', 'Operations': 'العمليات', 'Dashboard': 'لوحة القيادة', 'Drone live feed': 'بث الدرون المباشر', 'Cases': 'البلاغات', 'Analytics': 'التحليلات',
+    'Statistics': 'الإحصاءات', 'Resources': 'الموارد', 'Fleet & bases': 'الأسطول والقواعد', 'Tawq voice agent': 'وكيل طَوْق الصوتي', 'Open reporter app': 'افتح تطبيق المبلّغ',
+    'Connecting…': 'جارٍ الاتصال…', 'Live · shared': 'مباشر · مشترك', 'Reconnecting…': 'إعادة الاتصال…', 'Operations room': 'غرفة العمليات', 'Border Guard · Western sector': 'حرس الحدود · القطاع الغربي',
+    'Search case, place, beach or port…': 'ابحث عن بلاغ أو مكان أو شاطئ أو ميناء…', 'Alerts': 'التنبيهات', 'Light mode': 'الوضع الفاتح', 'Dark mode': 'الوضع الداكن',
+    // KPIs
+    'Active cases': 'بلاغات نشطة', 'Awaiting review': 'بانتظار المراجعة', 'confirm to dispatch': 'أكّد لإطلاق الفرق', 'Drones airborne': 'درونات في الجو', 'Report → launch': 'من البلاغ للإطلاق',
+    'median': 'الوسيط', 'Found today': 'عُثر عليهم اليوم', 'bases': 'قواعد',
+    // map
+    'Operations map': 'خريطة العمليات', 'LIVE': 'مباشر', 'Probability': 'الاحتمالية', 'Set last-seen point': 'حدّد آخر نقطة', 'Set LKP': 'حدّد آخر نقطة', 'Saudi Arabia': 'المملكة',
+    'Critical': 'حرج', 'High': 'عالٍ', 'Medium': 'متوسط', 'Low': 'منخفض', 'Drone': 'درون', 'Search area': 'منطقة البحث', 'Night': 'ليلي',
+    // queue
+    'Priority queue': 'قائمة الأولوية', 'All': 'الكل', 'Man overboard': 'سقوط من قارب', 'Missing swimmer': 'سبّاح مفقود', 'Missing diver': 'غوّاص مفقود', 'Disabled boat': 'قارب معطّل',
+    'Jet ski': 'دباب بحري', 'Other': 'أخرى', 'No active cases in this category.': 'لا توجد بلاغات نشطة في هذا التصنيف.', 'NEW': 'جديد',
+    'new': 'جديد', 'confirmed': 'مؤكَّد', 'dispatched': 'تم الإطلاق', 'searching': 'بحث جارٍ', 'found': 'عُثر عليه', 'closed': 'مغلق',
+    'Drones in the air': 'درونات في الجو', 'No drone missions yet. Select a case and press “Launch drone search”.': 'لا توجد مهام درون بعد. اختر بلاغاً واضغط «أطلق بحث الدرون».', 'No drones in the air.': 'لا توجد درونات في الجو.',
+    'Area covered': 'المساحة المغطّاة', 'Probability of success': 'احتمال النجاح', 'Drones': 'درونات', 'Flight time': 'زمن الطيران',
+    // case card
+    'Selected case': 'البلاغ المحدد', 'Pick a case on the map or in the queue.': 'اختر بلاغاً من الخريطة أو القائمة.', 'Incident': 'الحادثة', 'Missing': 'المفقود', 'Description': 'الوصف',
+    'Last seen': 'آخر ظهور', 'Position': 'الموقع', 'Place': 'المكان', 'Reporter': 'المبلّغ', 'Confirm report': 'تأكيد البلاغ', 'Close case': 'إغلاق البلاغ', 'Reopen': 'إعادة فتح',
+    'AI brief': 'ملخّص ذكي', 'Set position on map': 'حدّد الموقع على الخريطة', 'Mark person found': 'تم العثور على الشخص', 'Messages with the reporter appear here and in their app.': 'الرسائل مع المبلّغ تظهر هنا وفي تطبيقه.',
+    'Message the reporter…': 'اكتب للمبلّغ…', 'Send': 'إرسال', 'AI brief is not available in this view': 'الملخّص الذكي غير متاح هنا', 'Child swimmer': 'طفل سبّاح', 'no flotation': 'بلا وسيلة طفو',
+    'vulnerable': 'فئة هشّة', 'No life jacket': 'بلا سترة نجاة', 'Life jacket': 'سترة نجاة', 'estimated': 'تقديري', 'min ago': 'دقيقة مضت', 'agent': 'وكيل', 'form': 'نموذج', 'voice': 'صوت', 'app': 'تطبيق',
+    // planner
+    'Search planner': 'مخطّط البحث', 'IAMSAR-style': 'وفق IAMSAR', 'Object': 'الهدف', 'Altitude': 'الارتفاع', 'Speed': 'السرعة', 'Person, no flotation': 'شخص بلا طفو', 'Person, life jacket': 'شخص بسترة نجاة',
+    'Life raft': 'قارب نجاة', 'Small boat': 'قارب صغير', 'Datum (most likely position now)': 'النقطة المرجعية (الموقع الأرجح الآن)', 'Drift': 'الانجراف', 'Leeway': 'انجراف الرياح', 'Sortie radius': 'نصف قطر الطلعة',
+    'Area': 'المساحة', 'Footprint': 'عرض المسح', 'Track spacing': 'تباعد المسارات', 'GSD (4K)': 'دقة البكسل (4K)', 'Head @1280': 'الرأس @1280', 'P(detect)/pass': 'احتمال الرصد/مرور',
+    'POC': 'احتمال الوجود', 'POD': 'احتمال الرصد', 'POS': 'احتمال النجاح', 'Search time': 'زمن البحث', 'Endurance': 'التحمّل', 'Drones for 30 min': 'درونات لـ٣٠ دقيقة',
+    'Max altitude for 10 px': 'أقصى ارتفاع لـ١٠ بكسل', 'Launch drone search': 'أطلق بحث الدرون', 'Pause': 'إيقاف مؤقت', 'Resume': 'استئناف', 'Return to base': 'العودة للقاعدة',
+    'Re-plan & relaunch': 'إعادة التخطيط والإطلاق', 'Select a case first': 'اختر بلاغاً أولاً', 'No free drones': 'لا توجد درونات متاحة',
+    'Wind or visibility is beyond drone limits — dispatch a boat or helicopter.': 'الرياح أو الرؤية تتجاوز حدود الدرون — أرسل قارباً أو مروحية.',
+    // conditions
+    'Sea & flight conditions': 'ظروف البحر والطيران', 'Wind': 'الرياح', 'Sea state': 'حالة البحر', 'Daylight': 'نهار', 'Twilight': 'شفق', 'Fly': 'طيران', 'No-fly': 'ممنوع الطيران',
+    'Drone limit 30 kt': 'حد الدرون ٣٠ عقدة', 'Wind kt': 'الرياح (عقدة)', 'From °': 'من (°)', 'Visibility km': 'الرؤية (كم)', 'Current kn': 'التيار (عقدة)', 'To °': 'إلى (°)', 'Water °C': 'الماء (°م)',
+    'typical': 'قيم نموذجية', 'observed': 'مرصودة', 'Waves': 'الأمواج', 'Current': 'التيار', 'Sun': 'الشمس', 'Water': 'الماء', 'Visibility': 'الرؤية', 'Drone limit': 'حد الدرون',
+    // alert
+    'Show': 'اعرض', 'Confirm & send boat': 'أكّد وأرسل قارباً', 'Reject': 'رفض', 'Person located': 'تم تحديد موقع الشخص', 'Person found': 'تم العثور على الشخص',
+    // console
+    'Detections this flight': 'الرصد في هذه الرحلة', '1× real time': '١× الزمن الحقيقي', 'Launch a search from the dashboard planner to see live telemetry.': 'أطلق بحثاً من مخطّط لوحة القيادة لعرض البيانات الحية.',
+    'Battery': 'البطارية', 'Mode': 'الوضع', 'Distance': 'المسافة', 'Nothing detected yet.': 'لم يُرصد شيء بعد.', 'All drones ordered back to base': 'صدر أمر بعودة كل الدرونات',
+    // cases page
+    'All cases': 'كل البلاغات', 'Filter…': 'تصفية…', 'All statuses': 'كل الحالات', 'Case': 'البلاغ', 'Priority': 'الأولوية', 'Language': 'اللغة', 'Channel': 'القناة', 'Status': 'الحالة',
+    'Reported': 'وقت البلاغ', 'No cases.': 'لا توجد بلاغات.',
+    // stats
+    'Reports per day': 'البلاغات يومياً', 'last 14 days': 'آخر ١٤ يوماً', 'Distribution by incident': 'التوزيع حسب الحادثة', 'Report → drone launch': 'من البلاغ لإطلاق الدرون', 'minutes': 'دقائق',
+    'Languages & channels': 'اللغات والقنوات', 'Reports by hour of day': 'البلاغات حسب الساعة', 'Outcomes': 'النتائج', 'Reports': 'البلاغات', 'all time': 'منذ البداية', 'People found': 'أشخاص عُثر عليهم',
+    'Avg report → launch': 'متوسط البلاغ للإطلاق', 'Languages': 'اللغات', 'Arabic': 'العربية', 'English': 'الإنجليزية', 'Urdu': 'الأردية', 'Hindi': 'الهندية', 'Filipino': 'الفلبينية', 'Bengali': 'البنغالية', 'French': 'الفرنسية',
+    'App form': 'نموذج التطبيق', 'Voice call': 'مكالمة صوتية', 'Web form': 'نموذج ويب', 'Voice agent': 'الوكيل الصوتي', 'AI chat': 'محادثة ذكية', 'Agent': 'وكيل', 'Voice': 'صوت',
+    'Found': 'عُثر عليه', 'Closed': 'مغلق', 'Active': 'نشط',
+    // fleet & voice
+    'ready': 'جاهزة', 'in mission': 'في مهمة', 'Drones in mission': 'درونات في مهمة', 'Agent ID': 'معرّف الوكيل', 'Call': 'مكالمة', 'Call data': 'بيانات المكالمة', 'App tools': 'أدوات التطبيق',
+    'Calls received by the voice agent': 'المكالمات التي استقبلها الوكيل الصوتي', 'Auto-import every minute': 'استيراد تلقائي كل دقيقة', 'Import calls': 'استيراد المكالمات', 'Loading calls…': 'جارٍ تحميل المكالمات…',
+    'Open voice test page': 'افتح صفحة تجربة الصوت', 'Try it in the app': 'جرّبه في التطبيق', 'Create case': 'أنشئ بلاغاً', 'Could not read calls from ElevenLabs': 'تعذّرت قراءة المكالمات من ElevenLabs',
+    '14 fields extracted after every call': '١٤ حقلاً تُستخرج بعد كل مكالمة', 'Speed / stability': 'السرعة / الثبات',
+    'No calls yet. Open the voice test page or the app’s Tawq screen to make one.': 'لا توجد مكالمات بعد. افتح صفحة تجربة الصوت أو شاشة طَوْق في التطبيق.',
+    'Report confirmed by operator': 'أكّد المشغّل البلاغ', 'Case closed': 'أُغلق البلاغ', 'Case reopened': 'أُعيد فتح البلاغ', 'No activity yet.': 'لا يوجد نشاط بعد.',
+    'Jeddah': 'جدة', 'Flight settings': 'إعدادات الطيران', 'Technical details': 'تفاصيل فنية', 'Chance of success': 'فرصة النجاح', 'Survival time': 'زمن النجاة',
+    'Edit observed conditions': 'عدّل الظروف المرصودة', 'Fleet & bases': 'الأسطول والقواعد', 'critical': 'حرج', 'high': 'عالٍ', 'medium': 'متوسط', 'low': 'منخفض',
+    'Calm': 'هادئ', 'Light air': 'نسيم خفيف جداً', 'Light breeze': 'نسيم خفيف', 'Gentle breeze': 'نسيم لطيف', 'Moderate breeze': 'نسيم معتدل', 'Fresh breeze': 'نسيم نشط',
+    'Strong breeze': 'رياح قوية', 'Near gale': 'شبه عاصفة', 'Gale': 'عاصفة', 'Strong gale': 'عاصفة قوية', 'Storm': 'عاصفة شديدة', 'Violent storm': 'عاصفة عنيفة', 'Hurricane': 'إعصار',
+    'under 15 min': 'أقل من ١٥ د', '30–90 min': '٣٠–٩٠ د', '1–3 h': '١–٣ س', '1–6 h': '١–٦ س', '2–40 h': '٢–٤٠ س', '3 h – indefinite': '٣ س – مفتوح', 'indefinite (exhaustion-limited)': 'مفتوح (حسب الإرهاق)',
+    'Typical values for the area and month until you enter observed ones; they feed drift, sea state and detection odds.': 'قيم نموذجية للمنطقة والشهر حتى تُدخل المرصودة؛ تُستخدم للانجراف وحالة البحر واحتمال الرصد.',
+    'Rescue portal': 'بوابة الإنقاذ', 'Open console': 'افتح وحدة التحكم'
+  };
+  const PATTERNS = [
+    [/^(\d+) active$/, '$1 نشطة'], [/^(\d+) critical$/, '$1 حرجة'], [/^(\d+) min$/, '$1 د'], [/^(\d+) h (\d+) m$/, '$1 س $2 د'], [/^(\d+) h$/, '$1 س'],
+    [/^(\d+) min ago$/, 'قبل $1 د'], [/^(\d+) bases$/, '$1 قاعدة'], [/^(\d+) events$/, '$1 حدث'], [/^(\d+) m$/, '$1 م'], [/^Altitude (\d+) m$/, 'الارتفاع $1 م'], [/^Speed (\d+) m\/s$/, 'السرعة $1 م/ث'],
+    [/^Wind from (\w+)$/, 'رياح من $1'], [/^Current to (\w+)$/, 'تيار نحو $1'], [/^BF (\d+)$/, 'بوفورت $1'], [/^Case (.+)$/, 'بلاغ $1'], [/^Waves ([\d.]+) m$/, 'الأمواج $1 م'], [/^Water$/, 'الماء'], [/^(\d+) critical · (\d+)$/, '$1 حرج · $2']
+  ];
+  const lookup = (t) => {
+    const k = t.trim(); if (!k) return null;
+    if (AR[k]) return t.replace(k, AR[k]);
+    for (const [re, to] of PATTERNS) if (re.test(k)) return t.replace(k, k.replace(re, to));
+    if (k.includes(' · ')) { let hit = false; const parts = k.split(' · ').map((p) => { const x = lookup(p); if (x != null) { hit = true; return x.trim(); } return p; }); if (hit) return t.replace(k, parts.join(' · ')); }
+    return null;
+  };
+  const ORIG = '__en';
+  function trNode(n) {
+    if (n.nodeType === 3) {
+      if (n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) return;
+      const src = n[ORIG] != null && n.nodeValue === n.__ar ? n[ORIG] : n.nodeValue;
+      const out = lookup(src);
+      if (out != null && out !== n.nodeValue) { n[ORIG] = src; n.__ar = out; n.nodeValue = out; }
+      return;
+    }
+    if (n.nodeType !== 1) return;
+    for (const a of ['placeholder', 'aria-label', 'title']) {
+      const v = n.getAttribute(a); if (!v) continue;
+      const key = 'data-en-' + a, src = n.getAttribute(key) || v, out = lookup(src);
+      if (out != null && out !== v) { n.setAttribute(key, src); n.setAttribute(a, out); }
+    }
+    for (const c of n.childNodes) trNode(c);
+  }
+  function restore(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) if (n[ORIG] != null && n.nodeValue === n.__ar) n.nodeValue = n[ORIG];
+    root.querySelectorAll('[data-en-placeholder],[data-en-aria-label],[data-en-title]').forEach((el) => ['placeholder', 'aria-label', 'title'].forEach((a) => { const v = el.getAttribute('data-en-' + a); if (v) { el.setAttribute(a, v); el.removeAttribute('data-en-' + a); } }));
+  }
+  let lang = 'en', obs = null;
+  function setLang(l) {
+    lang = l === 'ar' ? 'ar' : 'en';
+    try { localStorage.setItem('tawq.plang', lang); } catch (e) { /* ignore */ }
+    const root = document.getElementById('portal'); if (!root) return;
+    root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr'); root.setAttribute('lang', lang);
+    document.querySelectorAll('[data-plang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.plang === lang));
+    if (obs) { obs.disconnect(); obs = null; }
+    if (lang === 'ar') {
+      trNode(root);
+      obs = new MutationObserver((muts) => {
+        obs.disconnect();
+        for (const m of muts) { if (m.type === 'characterData') trNode(m.target); else m.addedNodes.forEach(trNode); }
+        obs.observe(root, { childList: true, subtree: true, characterData: true });
+      });
+      obs.observe(root, { childList: true, subtree: true, characterData: true });
+    } else restore(root);
+  }
+  /* light / dark: one setting shared by the portal and the app */
+  function setTheme(th) {
+    const dark = th === 'dark';
+    try { localStorage.setItem('tawq.theme', dark ? 'dark' : 'light'); } catch (e) { /* ignore */ }
+    const glass = document.querySelector('link[href$="portal-glass.css"]'); if (glass) glass.disabled = dark;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelectorAll('[data-ptheme]').forEach((b) => { b.setAttribute('aria-label', dark ? 'Light mode' : 'Dark mode'); b.innerHTML = dark ? SUN : MOON; });
+    const T = window.TAWQ; if (T && T.portalMap && T.setImagery) T.setImagery(T.portalMap, dark ? 'night' : 'natural');
+    document.dispatchEvent(new CustomEvent('tawq:theme', { detail: { dark } }));
+  }
+  const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const MOON = '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  window.TAWQ_PORTAL_UI = { setLang, setTheme, get lang() { return lang; } };
+  document.addEventListener('click', (e) => {
+    const l = e.target.closest('[data-plang]'); if (l) { setLang(l.dataset.plang); return; }
+    const th = e.target.closest('[data-ptheme]'); if (th) setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+  const init = () => {
+    let l = 'en', th = 'light';
+    try { l = localStorage.getItem('tawq.plang') || 'en'; th = localStorage.getItem('tawq.theme') || 'light'; } catch (e) { /* ignore */ }
+    setTheme(th); setLang(l);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
