@@ -5,11 +5,12 @@
 {
 const T = window.TAWQ, $ = (id) => document.getElementById(id), esc = T.esc;
 const CDN = 'https://cdn.jsdelivr.net/npm/cesium@1.123.0/Build/Cesium/';
-const DCOL = ['#58C9F3', '#F5C542', '#FF6B6B', '#5fe0b5'];
+const DCOL = ['#1f8fd6', '#f0a400', '#e5484d', '#18a56b'];
 const rad = (d) => d * Math.PI / 180;
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-const F = { C: null, viewer: null, loading: null, on: false, r: null, mdl: null, key: '', ents: [], view: 'third', drone: 0, gimbal: 50,
-  style: store('tawq.fly.style') || 'photo', tileset: null, seaH: 0, baseH: 0, list: [], sel: null, boxes: [] };
+const F = { C: null, viewer: null, loading: null, on: false, r: null, mdl: null, key: '', ents: [], view: 'overview', drone: 0,
+  style: store('tawq.fly.style') || 'photo', tileset: null, seaH: 0, baseH: 0, list: [], boxes: [],
+  look: { yaw: 0, pitch: -45, fov: 60 }, topH: 1, track: false, det: true, trails: true, night: null, thermal: null, drops: [], dropEnts: [] };
 
 /* ---------- small glTF models built in code (no files to host) ---------- */
 function Mesh() { this.m = {}; }
@@ -138,35 +139,39 @@ async function initViewer() {
   const photo = F.style === 'photo' && !!tok;
   if (F.style === 'photo' && !tok) $('fly-key').hidden = false;
   const v = F.viewer = new C.Viewer('fly-map', { baseLayer: false, animation: false, timeline: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
-    navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false, terrainProvider: photo ? undefined : terrainProvider(C), shadows: true, terrainShadows: C.ShadowMode.RECEIVE_ONLY });
+    navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false, terrainProvider: photo ? undefined : terrainProvider(C), shadows: true,
+    terrainShadows: C.ShadowMode.RECEIVE_ONLY, contextOptions: { webgl: { preserveDrawingBuffer: true } } });
   v.cesiumWidget.screenSpaceEventHandler.removeInputAction(C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
-  const sc = v.scene; sc.globe.enableLighting = true; sc.globe.depthTestAgainstTerrain = true; sc.globe.baseColor = C.Color.fromCssColorString('#0b3a5c');
-  sc.shadowMap.softShadows = true; sc.shadowMap.maximumDistance = 2500;
-  v.clock.currentTime = C.JulianDate.now(); v.clock.shouldAnimate = true;   // real sun position for lighting
+  const sc = v.scene; sc.globe.enableLighting = true; sc.globe.depthTestAgainstTerrain = true; sc.globe.baseColor = C.Color.fromCssColorString('#7fb3d5');
+  sc.shadowMap.softShadows = true; sc.shadowMap.maximumDistance = 3000;
+  sc.screenSpaceCameraController.minimumZoomDistance = 3;
+  sc.backgroundColor = C.Color.fromCssColorString('#cfe3f3');
+  v.clock.currentTime = C.JulianDate.now(); v.clock.shouldAnimate = true;   // real sun position
   if (photo) {
-    try { F.tileset = await C.createGooglePhotorealistic3DTileset(); sc.primitives.add(F.tileset); sc.globe.show = false; }
-    catch (e) { console.warn(e); F.tileset = null; v.terrainProvider = terrainProvider(C); T.toast('Google 3D unavailable, showing the basic 3D map'); }
+    try { F.tileset = await C.createGooglePhotorealistic3DTileset(); F.tileset.maximumScreenSpaceError = 8; sc.primitives.add(F.tileset); sc.globe.show = false; }
+    catch (e) { console.error('Google 3D failed:', e); F.tileset = null; v.terrainProvider = terrainProvider(C); T.toast('Google 3D unavailable (' + ((e && e.message) || e) + '). Showing the basic 3D map.'); }
   }
   if (!F.tileset) {
     const sat = C.ImageryLayer.fromProviderAsync(C.ArcGisMapServerImageryProvider.fromUrl('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'));
     sat.errorEvent.addEventListener(() => v.imageryLayers.addImageryProvider(new C.OpenStreetMapImageryProvider({ url: 'https://tile.openstreetmap.org/' }), 0));
     v.imageryLayers.add(sat);
   }
-  sc.preRender.addEventListener(followCamera);
-  sc.postRender.addEventListener(hud);
+  sc.preRender.addEventListener(cameraTick);
+  sc.postRender.addEventListener(overlayTick);
+  lookControls();
   v.camera.setView({ destination: C.Cartesian3.fromDegrees(44.5, 23.5, 3800000) });
 }
 
 /* ---------- the mission in 3D ---------- */
 const simT = () => (F.r && F.r.sim ? T.simClock(F.r.sim) : 0);
-function W(lat, lon, h) { return F.C.Cartesian3.fromDegrees(lon, lat, h); }
+const W = (lat, lon, h) => F.C.Cartesian3.fromDegrees(lon, lat, h);
 function droneState(d, t) {
   const m = F.mdl, p = m.p, ps = m.posAt(d, t), [la, lo] = m.toLL(ps.xy), home = d.seg[0].a;
   const dh = Math.hypot(ps.xy[0] - home[0], ps.xy[1] - home[1]), cruise = F.seaH + p.alt, ground = F.baseH + 0.4;
   let f = Math.min(1, Math.max(0, (t * 4) / Math.max(10, cruise - ground)));
   if (ps.mode === 'rtb' || ps.mode === 'landed') f = Math.min(f, Math.max(0, Math.min(1, (dh - 5) / 140)));
   if (ps.mode === 'landed') f = 0;
-  return { la, lo, h: ground + (cruise - ground) * f, hdg: ps.hdg, mode: ps.mode };
+  return { la, lo, h: ground + (cruise - ground) * f, hdg: ps.hdg, mode: ps.mode, xy: ps.xy };
 }
 async function sampleHeights() {
   const C = F.C, p = F.mdl.p; F.seaH = 0; F.baseH = 0;
@@ -175,27 +180,26 @@ async function sampleHeights() {
       if (Number.isFinite(r[0].height)) F.seaH = r[0].height; F.baseH = Number.isFinite(r[1].height) ? Math.max(F.seaH, r[1].height) : F.seaH; } catch (e) { console.warn(e); }
   } else { const b = await rawAt(p.base[0], p.base[1]); F.baseH = Math.max(0, b ?? 0); }
 }
-function clearMission() { if (!F.viewer) return; F.ents.forEach((e) => F.viewer.entities.remove(e)); F.ents = []; }
+function clearMission() { if (!F.viewer) return; F.viewer.trackedEntity = undefined; F.ents.forEach((e) => F.viewer.entities.remove(e)); F.ents = []; F.dropEnts = []; }
 async function buildMission(r) {
   const C = F.C, v = F.viewer, add = (o) => { const e = v.entities.add(o); F.ents.push(e); return e; };
   clearMission();
-  F.r = r; F.mdl = T.simModel(r.sim); F.key = r.id + ':' + r.sim.seed;
-  const m = F.mdl, p = m.p, M = models();
+  F.r = r; F.mdl = T.simModel(r.sim); F.key = r.id + ':' + r.sim.seed; F.drops = [];
+  const m = F.mdl, p = m.p, M = models(), key = F.key;
   await sampleHeights();
-  if (F.key !== r.id + ':' + r.sim.seed) return;
-  const lbl = (text, col, far = 6000) => ({ text, font: '600 14px "IBM Plex Sans Arabic", sans-serif', fillColor: C.Color.fromCssColorString(col), outlineColor: C.Color.BLACK, outlineWidth: 3,
-    style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, -24), distanceDisplayCondition: new C.DistanceDisplayCondition(0, far), disableDepthTestDistance: 2000 });
-  // search area, last-seen point, drift line, base
-  add({ polyline: { positions: m.areaCorners.map((xy) => { const [la, lo] = m.toLL(xy); return W(la, lo, F.seaH + 1); }), width: 3, material: C.Color.fromCssColorString('#F5C542') } });
+  if (F.key !== key) return;
+  const lbl = (text, col, far = 6000) => ({ text, font: '600 14px "IBM Plex Sans Arabic", sans-serif', fillColor: C.Color.fromCssColorString(col), outlineColor: C.Color.WHITE, outlineWidth: 4,
+    style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, -26), distanceDisplayCondition: new C.DistanceDisplayCondition(0, far), disableDepthTestDistance: 3000 });
+  const showTrails = new C.CallbackProperty(() => F.trails, false);
+  add({ polyline: { positions: m.areaCorners.map((xy) => { const [la, lo] = m.toLL(xy); return W(la, lo, F.seaH + 1); }), width: 3, material: C.Color.fromCssColorString('#f0a400') } });
   if (r.lat != null) {
-    add({ position: W(r.lat, r.lon, F.seaH + 1), point: { pixelSize: 12, color: C.Color.fromCssColorString('#FF6B6B'), outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: 2000 }, label: lbl('Last seen · ' + (r.id || ''), '#FF6B6B', 20000) });
-    add({ polyline: { positions: [W(r.lat, r.lon, F.seaH + 1), W(p.datum[0], p.datum[1], F.seaH + 1)], width: 2, material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString('#FF6B6B') }) } });
+    add({ position: W(r.lat, r.lon, F.seaH + 1), point: { pixelSize: 12, color: C.Color.fromCssColorString('#e5484d'), outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: 3000 }, label: lbl('Last seen · ' + (r.id || ''), '#e5484d', 20000) });
+    add({ polyline: { positions: [W(r.lat, r.lon, F.seaH + 1), W(p.datum[0], p.datum[1], F.seaH + 1)], width: 2, material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString('#e5484d') }) } });
   }
-  add({ position: W(p.base[0], p.base[1], F.baseH + 1), point: { pixelSize: 11, color: C.Color.fromCssColorString('#061826'), outlineColor: C.Color.fromCssColorString('#58C9F3'), outlineWidth: 3, disableDepthTestDistance: 5000 }, label: lbl('Drone base · ' + p.baseName, '#58C9F3', 40000) });
-  // drones: planned lawnmower route, live model, flown trail
+  add({ position: W(p.base[0], p.base[1], F.baseH + 1), point: { pixelSize: 12, color: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#1f8fd6'), outlineWidth: 4, disableDepthTestDistance: 8000 }, label: lbl('Drone base · ' + p.baseName, '#1f8fd6', 40000) });
   m.drones.forEach((d, k) => {
     const col = DCOL[k % DCOL.length], cc = C.Color.fromCssColorString(col);
-    add({ polyline: { positions: d.wps.map((w) => { const [la, lo] = m.toLL(w.xy); return W(la, lo, F.seaH + p.alt); }), width: 1.5, material: new C.PolylineDashMaterialProperty({ color: cc.withAlpha(0.55), dashLength: 18 }) } });
+    add({ polyline: { show: showTrails, positions: d.wps.map((w) => { const [la, lo] = m.toLL(w.xy); return W(la, lo, F.seaH + p.alt); }), width: 1.5, material: new C.PolylineDashMaterialProperty({ color: cc.withAlpha(0.6), dashLength: 18 }) } });
     const pos = new C.CallbackProperty(() => { const s = droneState(d, simT()); return W(s.la, s.lo, s.h); }, false);
     const ori = new C.CallbackProperty(() => { const s = droneState(d, simT()), w = W(s.la, s.lo, s.h);
       return C.Transforms.headingPitchRollQuaternion(w, new C.HeadingPitchRoll(rad(s.hdg - 90), s.mode === 'landed' ? 0 : -0.1, 0)); }, false);
@@ -203,97 +207,255 @@ async function buildMission(r) {
     const trail = new C.CallbackProperty(() => { const t = simT(), step = Math.floor(t / 4);
       if (step !== cacheT) { cacheT = step; cache = []; for (let s = 0; s <= t; s += Math.max(4, t / 400)) { const q = droneState(d, s); cache.push(W(q.la, q.lo, q.h)); } }
       const q = droneState(d, t); return cache.concat([W(q.la, q.lo, q.h)]); }, false);
-    add({ polyline: { positions: trail, width: 3, material: new C.PolylineGlowMaterialProperty({ glowPower: 0.18, color: cc }) } });
-    d._ent = add({ position: pos, orientation: ori, model: { uri: M.drone[k % 4], scale: 2.4, minimumPixelSize: 40, maximumScale: 600 }, label: lbl(d.id, col, 30000) });
+    add({ polyline: { show: showTrails, positions: trail, width: 3, material: new C.PolylineGlowMaterialProperty({ glowPower: 0.18, color: cc }) } });
+    d._ent = add({ position: pos, orientation: ori, viewFrom: new C.Cartesian3(-45, -45, 28), model: { uri: M.drone[k % 4], scale: 2.4, minimumPixelSize: 44, maximumScale: 600 }, label: lbl(d.id, col, 30000) });
   });
-  // people and boats in the water, drifting with the current
+  const thermalCol = new C.CallbackProperty(() => (F.thermal ? C.Color.WHITE : C.Color.WHITE), false);
+  const thermalMode = new C.CallbackProperty(() => (F.thermal ? C.ColorBlendMode.REPLACE : C.ColorBlendMode.HIGHLIGHT), false);
   m.objs.forEach((ob) => {
     const pos = new C.CallbackProperty(() => { const [la, lo] = m.toLL(m.objAt(ob, simT())); return W(la, lo, F.seaH + (ob.cls === 'swimmer' ? 0.08 : 0.02)); }, false);
     const uri = ob.cls === 'boat' ? M.boat : ob.cls === 'jetski' ? M.jetski : ob.cls === 'buoy' ? M.buoy : ob.vest ? M.swimVest : M.swim;
-    const hdg = rad((ob.hdg || 30) - 90);
-    add({ position: pos, orientation: new C.CallbackProperty(() => C.Transforms.headingPitchRollQuaternion(pos.getValue(), new C.HeadingPitchRoll(hdg, 0, 0)), false), model: { uri, scale: ob.cls === 'swimmer' ? 1.25 : 1 } });
+    const hdg = rad((ob.hdg || 30) - 90), warm = ob.cls === 'swimmer';
+    const e = add({ position: pos, orientation: new C.CallbackProperty(() => C.Transforms.headingPitchRollQuaternion(pos.getValue(), new C.HeadingPitchRoll(hdg, 0, 0)), false),
+      model: Object.assign({ uri, scale: ob.cls === 'swimmer' ? 1.3 : 1 }, warm ? { color: thermalCol, colorBlendMode: thermalMode } : {}) });
+    if (ob.target) F.targetEnt = e;
   });
-  // the moment the person is detected
   if (m.firstHit) {
     const ob = m.objs.find((o) => o.id === m.firstHit.obj) || m.objs[0], hit = m.firstHit;
     const pos = new C.CallbackProperty(() => { const [la, lo] = m.toLL(m.objAt(ob, simT())); return W(la, lo, F.seaH + 0.3); }, false);
     add({ position: pos, show: new C.CallbackProperty(() => simT() >= hit.t, false),
-      ellipse: { semiMinorAxis: 9, semiMajorAxis: 9, height: F.seaH + 0.3, fill: false, outline: true, outlineColor: C.Color.fromCssColorString('#5fe0b5'), outlineWidth: 3 },
-      label: lbl(`Person detected · ${hit.drone} · conf ${hit.conf.toFixed(2)}`, '#5fe0b5', 8000) });
+      ellipse: { semiMinorAxis: 9, semiMajorAxis: 9, height: F.seaH + 0.3, fill: false, outline: true, outlineColor: C.Color.fromCssColorString('#18a56b'), outlineWidth: 3 },
+      label: lbl(`Person detected · ${hit.drone} · conf ${hit.conf.toFixed(2)}`, '#18a56b', 8000) });
   }
   F.drone = Math.min(F.drone, m.drones.length - 1);
-  renderBar(); setView(F.view, true);
+  panels(true); setView(F.view, true);
 }
 
-/* ---------- cameras ---------- */
+/* ---------- cameras (every mode lets you look around with the mouse) ---------- */
+const HELP = { overview: 'Drag to pan · right-drag or scroll to zoom · Ctrl+drag to tilt', follow: 'Following the drone · drag to orbit around it · scroll to zoom',
+  cam: 'Drone camera · drag to look around · scroll to zoom the lens', top: 'Straight-down camera, like the drone dataset images · scroll to change height', free: 'Free fly · drag, scroll and Ctrl+drag anywhere' };
 function setView(v, fly) {
   F.view = v; const C = F.C; if (!C || !F.viewer) return;
   document.querySelectorAll('#fly-views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fv === v)));
-  const cam = F.viewer.camera; cam.lookAtTransform(C.Matrix4.IDENTITY);
-  F.viewer.scene.screenSpaceCameraController.enableInputs = v === 'free' || v === 'overview';
-  $('fly-hud').hidden = v !== 'first';
-  if ((v === 'overview' || fly) && F.mdl && v !== 'first' && v !== 'third') {
-    const p = F.mdl.p, c = W(p.datum[0], p.datum[1], F.seaH);
-    cam.flyToBoundingSphere(new C.BoundingSphere(c, p.R * 1.25), { offset: new C.HeadingPitchRange(rad(p.dir + 200), rad(-32), p.R * 3.2), duration: 3 });
-  }
+  const vw = F.viewer, cam = vw.camera, d = F.mdl && F.mdl.drones[F.drone];
+  if (v !== 'follow' || F.track) vw.trackedEntity = undefined;
+  cam.lookAtTransform(C.Matrix4.IDENTITY);
+  vw.scene.screenSpaceCameraController.enableInputs = v !== 'cam' && v !== 'top';
+  $('fly-hud').hidden = v !== 'cam' && v !== 'top';
+  const help = $('fly-help'); help.textContent = HELP[v]; help.hidden = false; clearTimeout(F.helpT); F.helpT = setTimeout(() => { help.hidden = true; }, 4500);
+  if (v === 'follow' && d && d._ent) { vw.trackedEntity = F.track && F.targetEnt ? F.targetEnt : d._ent; }
+  if (v === 'cam') { F.look.yaw = 0; F.look.pitch = -45; F.look.fov = 60; }
+  if (v === 'overview' && F.mdl) overview(fly ? 2.5 : 1.5);
 }
-function followCamera() {
-  if (!F.on || !F.mdl || (F.view !== 'third' && F.view !== 'first')) return;
-  const C = F.C, d = F.mdl.drones[F.drone]; if (!d) return;
-  const s = droneState(d, simT()), pos = W(s.la, s.lo, s.h), cam = F.viewer.camera;
-  if (F.view === 'third') cam.lookAt(pos, new C.HeadingPitchRange(rad(s.hdg), rad(-20), 32));
-  else { cam.lookAtTransform(C.Matrix4.IDENTITY); cam.setView({ destination: W(s.la, s.lo, s.h - 0.4), orientation: { heading: rad(s.hdg), pitch: -rad(F.gimbal), roll: 0 } }); }
+function overview(dur) {
+  const C = F.C, p = F.mdl.p, c = W(p.datum[0], p.datum[1], F.seaH), b = W(p.base[0], p.base[1], F.baseH);
+  const mid = C.Cartesian3.midpoint(c, b, new C.Cartesian3()), rad0 = Math.max(p.R * 1.4, C.Cartesian3.distance(c, b) * 0.6);
+  const toSea = (Math.atan2(p.datum[1] - p.base[1], (p.datum[0] - p.base[0]) * Math.cos(rad(p.base[0]))) * 180 / Math.PI + 360) % 360;
+  F.viewer.camera.flyToBoundingSphere(new C.BoundingSphere(mid, rad0), { offset: new C.HeadingPitchRange(rad(toSea), rad(-28), rad0 * 2.3), duration: dur });
 }
-const toWin = () => F.C.SceneTransforms.worldToWindowCoordinates || F.C.SceneTransforms.wgs84ToWindowCoordinates;
-let lastBar = 0;
-function hud() {
+function cameraTick() {
   if (!F.on || !F.mdl) return;
-  const now = performance.now(); if (now - lastBar > 400) { lastBar = now; renderBar(); }
-  if (F.view !== 'first') return;
-  const C = F.C, m = F.mdl, p = m.p, d = m.drones[F.drone], t = simT(); if (!d) return;
-  const s = droneState(d, t), cam = F.viewer.camera;
-  $('fly-hud-t').innerHTML = `<b>${esc(d.id)}</b> · ${esc(s.mode)}<br>ALT ${Math.round(s.h - F.seaH)} m<br>SPD ${s.mode === 'search' ? (p.v * 3.6).toFixed(0) : s.mode === 'landed' ? 0 : (p.v * 4.5).toFixed(0)} km/h<br>BAT ${Math.max(5, Math.round(100 - (t / (p.endurance * 60)) * 80))}%<br>${s.la.toFixed(5)}, ${s.lo.toFixed(5)}`;
-  const seen = new Map(); m.events.forEach((e) => { if (!e.fp && e.drone === d.id && e.t <= t && !seen.has(e.obj)) seen.set(e.obj, e); });
-  let used = 0; const box = $('fly-boxes'), W2 = toWin();
-  for (const ob of m.objs) {
-    const e = seen.get(ob.id); if (!e) continue;
-    const [la, lo] = m.toLL(m.objAt(ob, t)), wp = W(la, lo, F.seaH + 0.3), dist = C.Cartesian3.distance(wp, cam.positionWC);
-    if (dist > p.fw * 4) continue;
-    const to = C.Cartesian3.subtract(wp, cam.positionWC, new C.Cartesian3()); if (C.Cartesian3.dot(to, cam.direction) <= 0) continue;
-    const sc = W2(F.viewer.scene, wp); if (!sc) continue;
-    const sz = Math.max(12, (ob.cls === 'boat' ? 5200 : ob.cls === 'jetski' ? 2600 : 1300) / dist);
-    const el = F.boxes[used] || (F.boxes[used] = box.appendChild(document.createElement('div'))); used++;
-    const target = ob.target && e.conf >= p.thr;
-    el.className = 'fly-box ' + (target ? 'hit' : ob.cls === 'swimmer' ? 'weak' : 'ref'); el.hidden = false;
-    el.style.cssText = `left:${sc.x - sz/2}px;top:${sc.y - sz/2}px;width:${ob.cls === 'boat' ? sz * 1.6 : sz}px;height:${sz}px`;
-    el.innerHTML = `<i>${target ? 'PERSON ' : ''}${esc(ob.cls)} ${e.conf.toFixed(2)}</i>`;
+  const C = F.C, cam = F.viewer.camera, t = simT();
+  if (F.view === 'cam' || F.view === 'top') {
+    const d = F.mdl.drones[F.drone]; if (!d) return;
+    const s = droneState(d, t);
+    cam.frustum.fov = rad(F.view === 'cam' ? F.look.fov : 60);
+    if (F.view === 'cam') cam.setView({ destination: W(s.la, s.lo, s.h - 0.45), orientation: { heading: rad(s.hdg + F.look.yaw), pitch: rad(F.look.pitch), roll: 0 } });
+    else cam.setView({ destination: W(s.la, s.lo, F.seaH + Math.max(15, (s.h - F.seaH) * F.topH)), orientation: { heading: rad(s.hdg), pitch: -Math.PI / 2, roll: 0 } });
+  } else cam.frustum.fov = rad(60);
+}
+function lookControls() {
+  const C = F.C, h = new C.ScreenSpaceEventHandler(F.viewer.scene.canvas); let drag = null;
+  h.setInputAction((e) => { drag = { x: e.position.x, y: e.position.y }; }, C.ScreenSpaceEventType.LEFT_DOWN);
+  h.setInputAction(() => { drag = null; }, C.ScreenSpaceEventType.LEFT_UP);
+  h.setInputAction((e) => {
+    if (!drag || F.view !== 'cam') return;
+    F.look.yaw += (e.endPosition.x - drag.x) * 0.25; F.look.pitch = Math.max(-90, Math.min(20, F.look.pitch - (e.endPosition.y - drag.y) * 0.25));
+    drag = { x: e.endPosition.x, y: e.endPosition.y };
+  }, C.ScreenSpaceEventType.MOUSE_MOVE);
+  h.setInputAction((delta) => {
+    if (F.view === 'cam') F.look.fov = Math.max(12, Math.min(95, F.look.fov - delta * 0.02));
+    if (F.view === 'top') F.topH = Math.max(0.4, Math.min(6, F.topH * (delta > 0 ? 0.9 : 1.1)));
+  }, C.ScreenSpaceEventType.WHEEL);
+}
+function zoom(dir) {
+  const cam = F.viewer.camera;
+  if (F.view === 'cam') { F.look.fov = Math.max(12, Math.min(95, F.look.fov - dir * 10)); return; }
+  if (F.view === 'top') { F.topH = Math.max(0.4, Math.min(6, F.topH * (dir > 0 ? 0.8 : 1.25))); return; }
+  const C = F.C, h = C.Cartographic.fromCartesian(cam.positionWC).height - F.seaH;
+  dir > 0 ? cam.zoomIn(Math.max(10, h * 0.35)) : cam.zoomOut(Math.max(10, h * 0.5));
+}
+
+/* ---------- overlay: HUD text + detection boxes ---------- */
+const toWin = () => F.C.SceneTransforms.worldToWindowCoordinates || F.C.SceneTransforms.wgs84ToWindowCoordinates;
+let lastPanel = 0;
+function overlayTick() {
+  if (!F.on || !F.mdl) return;
+  const now = performance.now(); if (now - lastPanel > 350) { lastPanel = now; panels(false); }
+  const C = F.C, m = F.mdl, p = m.p, d = m.drones[F.drone], t = simT(), cam = F.viewer.camera;
+  const ht = $('fly-hud-t');
+  if (d && (F.view === 'cam' || F.view === 'top')) {
+    const s = droneState(d, t);
+    ht.hidden = false; ht.innerHTML = `<span class="rec">● REC</span> ${esc(d.id)} · ${esc(s.mode)} · ALT ${Math.round(s.h - F.seaH)} m · HDG ${Math.round((s.hdg + F.look.yaw + 360) % 360)}° · ${s.la.toFixed(5)}, ${s.lo.toFixed(5)}`;
+  } else ht.hidden = true;
+  const box = $('fly-boxes'); let used = 0;
+  if (F.det) {
+    const seen = new Map(); m.events.forEach((e) => { if (!e.fp && e.t <= t && (!seen.has(e.obj) || e.conf > seen.get(e.obj).conf)) seen.set(e.obj, e); });
+    const W2 = toWin(), rect = F.viewer.scene.canvas.getBoundingClientRect(), host = box.getBoundingClientRect();
+    for (const ob of m.objs) {
+      const e = seen.get(ob.id); if (!e) continue;
+      const [la, lo] = m.toLL(m.objAt(ob, t)), wp = W(la, lo, F.seaH + 0.4), dist = C.Cartesian3.distance(wp, cam.positionWC);
+      if (dist > 2500) continue;
+      const to = C.Cartesian3.subtract(wp, cam.positionWC, new C.Cartesian3()); if (C.Cartesian3.dot(to, cam.direction) <= 0) continue;
+      const sc = W2(F.viewer.scene, wp); if (!sc) continue;
+      const fovK = 60 / (F.view === 'cam' ? F.look.fov : 60), sz = Math.max(14, ((ob.cls === 'boat' ? 5200 : ob.cls === 'jetski' ? 2600 : 1300) / dist) * fovK);
+      const el = F.boxes[used] || (F.boxes[used] = box.appendChild(document.createElement('div'))); used++;
+      const target = ob.target && e.conf >= p.thr, x = sc.x + rect.left - host.left, y = sc.y + rect.top - host.top;
+      el.className = 'fly-box ' + (target ? 'hit' : ob.cls === 'swimmer' ? '' : 'ref'); el.hidden = false;
+      el.style.cssText = `left:${x - sz / 2}px;top:${y - sz / 2}px;width:${ob.cls === 'boat' ? sz * 1.6 : sz}px;height:${sz}px`;
+      el.innerHTML = `<i>${target ? 'PERSON ' : ''}${esc(ob.cls)} ${e.conf.toFixed(2)}</i>`;
+    }
   }
   for (let i = used; i < F.boxes.length; i++) F.boxes[i].hidden = true;
 }
 
-/* ---------- toolbar ---------- */
-function renderBar() {
-  const r = F.r; if (!r || !F.mdl) return;
-  const m = F.mdl, t = simT(), hit = m.firstHit && t >= m.firstHit.t ? m.firstHit : null, end = t >= m.end;
-  $('fly-drones').innerHTML = m.drones.map((d, k) => `<button type="button" data-fd="${k}" aria-pressed="${k === F.drone}"><i style="background:${DCOL[k % 4]}"></i>${esc(d.id)}</button>`).join('');
+/* ---------- panels ---------- */
+const STATUS = { search: 'Searching', transit: 'En route', rtb: 'Returning', landed: 'Landed' };
+function rates(d, t) {
+  const a = droneState(d, Math.max(0, t - 1)), b = droneState(d, t);
+  const hs = Math.hypot(b.xy[0] - a.xy[0], b.xy[1] - a.xy[1]), vs = b.h - a.h;
+  return { kmh: hs * 3.6, vs, alt: b.h - F.seaH, s: b };
+}
+function signal(d, t) { const s = droneState(d, t), home = d.seg[0].a, km = Math.hypot(s.xy[0] - home[0], s.xy[1] - home[1]) / 1000; return Math.max(35, Math.round(99 - km * 6)); }
+function battery(d, t) { const p = F.mdl.p; return Math.max(5, 100 - (Math.min(t, d.full) / (p.endurance * 60)) * 82); }
+function spark(fn) { let h = ''; const vals = []; for (let i = 11; i >= 0; i--) vals.push(fn(i)); const mx = Math.max(...vals.map(Math.abs), 1e-6); for (const v of vals) h += `<i style="height:${Math.max(8, Math.abs(v) / mx * 100)}%"></i>`; return `<span class="spark">${h}</span>`; }
+function panels(force) {
+  const r = F.r, m = F.mdl; if (!r || !m) return;
+  const t = simT(), d = m.drones[F.drone], p = m.p, hit = m.firstHit && t >= m.firstHit.t ? m.firstHit : null;
+  $('fly-ft').textContent = T.fmtDur(Math.min(t, m.end));
+  $('fly-up').textContent = (d ? signal(d, t) : 0) + '%';
   $('fly-play').textContent = r.sim.paused ? 'Resume' : 'Pause';
   $('fly-speed').value = String(r.sim.speed);
-  $('fly-stat').innerHTML = `<span class="mono">${esc(r.id)}</span> · ${esc(r.locText || '')} · T+${T.fmtDur(Math.min(t, m.end))} · ${m.drones.length} drones from ${esc(m.p.baseName)} · `
-    + (hit ? `<b class="ok">Person detected by ${esc(hit.drone)} at T+${T.fmtDur(hit.t)}</b>` : end ? '<b>Search complete</b>' : '<b class="srch">Searching</b>');
+  // fleet
+  $('fly-fleet-n').textContent = m.drones.length + ' active';
+  const fl = $('fly-fleet');
+  if (force || fl.children.length !== m.drones.length) fl.innerHTML = m.drones.map((x, k) => `<button type="button" data-fd="${k}"><i style="background:${DCOL[k % 4]}"></i>${esc(x.id)}<em></em><span></span></button>`).join('');
+  m.drones.forEach((x, k) => { const q = rates(x, t), b = fl.children[k]; b.setAttribute('aria-pressed', String(k === F.drone));
+    b.querySelector('em').textContent = q.kmh.toFixed(1) + ' km/h'; const sp = b.querySelector('span'); sp.className = 'st-' + q.s.mode; sp.textContent = STATUS[q.s.mode] || q.s.mode; });
+  if (!d) return;
+  const q = rates(d, t), bat = battery(d, t), sig = signal(d, t);
+  $('fly-tele').innerHTML = [
+    ['Airspeed', `${q.kmh.toFixed(1)} <small>km/h</small>`, spark((i) => rates(d, Math.max(0, t - i * 5)).kmh)],
+    ['Vertical speed', `${q.vs >= 0 ? '+' : ''}${q.vs.toFixed(1)} <small>m/s</small>`, spark((i) => rates(d, Math.max(0, t - i * 5)).vs)],
+    ['Altitude', `${Math.round(q.alt)} <small>m</small>`, spark((i) => rates(d, Math.max(0, t - i * 5)).alt)],
+    ['Signal strength', `${sig}<small>%</small>`, spark((i) => signal(d, Math.max(0, t - i * 5)))],
+  ].map(([a, b, c]) => `<div><span>${a}</span><b>${b}</b>${c}</div>`).join('');
+  const kwh = 0.53 * bat / 100, remain = Math.max(0, d.total - t), amps = q.s.mode === 'landed' ? 0 : 16 + q.kmh / 6;
+  $('fly-pow-id').textContent = d.id;
+  $('fly-pow').innerHTML = `<div><label>Battery level</label><div class="big">${bat.toFixed(1)}%</div></div><div><label>Remaining energy</label><b>${kwh.toFixed(2)} kWh</b></div>
+    <div class="f-batt"><i style="width:${bat}%"></i></div>
+    <div><label>Est. flight left</label><b>${T.fmtDur(remain)}</b></div><div><label>Voltage · current</label><b>${(44.4 * (0.9 + bat / 1000)).toFixed(1)} V</b> <b>${amps.toFixed(0)} A</b></div>`;
+  // navigation
+  const fi = d.seg.findIndex((s) => t < s.t1), segI = fi < 0 ? d.seg.length - 1 : fi, seg = d.seg[segI], done = t >= d.full;
+  const nextXY = done ? d.seg[0].a : seg.b, sx = q.s.xy, dist = done ? 0 : Math.hypot(nextXY[0] - sx[0], nextXY[1] - sx[1]) + d.seg.slice(segI + 1).reduce((a, s) => a + s.len, 0);
+  const brg = (Math.atan2(nextXY[0] - sx[0], nextXY[1] - sx[1]) * 180 / Math.PI + 360) % 360;
+  $('fly-nav-id').textContent = d.id + ' · WP' + Math.min(segI + 1, d.seg.length) + '/' + d.seg.length;
+  $('fly-nav3').innerHTML = `<div><label>Distance left</label><b>${(dist / 1000).toFixed(2)} km</b></div><div><label>Bearing</label><b>${Math.round(brg)}°</b></div><div><label>ETA home</label><b>${T.fmtDur(Math.max(0, d.full - t))}</b></div>`;
+  const nP = 24; let prog = ''; for (let i = 0; i < nP; i++) { const f = (i + 0.5) / nP, now = Math.min(1, t / d.full); prog += `<i class="${f < now - 1 / nP ? 'd' : f < now + 1 / nP ? 'c' : ''}"></i>`; } $('fly-prog').innerHTML = prog;
+  chart(t);
+  // waypoint chips
+  const from = Math.max(0, Math.min(segI - 1, d.seg.length - 4));
+  $('fly-wps').innerHTML = d.seg.slice(from, from + 4).map((s, i) => { const n = from + i; return `<div class="f-wp ${n < segI || done ? 'd' : n === segI ? 'c' : ''}"><b>WP${n + 1}</b><i></i><u></u></div>`; }).join('');
+  // drone card + control header
+  $('fly-ctl-n').textContent = `Drone: ${m.drones.filter((x) => droneState(x, t).mode !== 'landed').length} active`;
+  $('fly-uav').innerHTML = `<b>${esc(d.id)}</b><span class="chip st-${q.s.mode}">● ${STATUS[q.s.mode] || q.s.mode}</span><div class="row"><span>Base</span><span>${esc(p.baseName)}</span></div>
+    <div class="row"><span>Status</span><span>${hit ? 'Person found' : t >= m.end ? 'Search complete' : 'Searching'}</span></div><div class="row"><span>Battery</span><span>${Math.round(bat)}%</span></div><div class="f-batt"><i style="width:${bat}%"></i></div>`;
+  minimap(t);
+  if (force) fillCases();
+}
+function chart(t) {
+  const m = F.mdl, p = m.p, el = $('fly-chart'), w = el.clientWidth || 290, h = el.clientHeight || 118, N = 60, A = 4 * p.R * p.R;
+  const cov = (tt) => Math.min(1, m.drones.reduce((a, d) => a + d.seg.reduce((b, s) => b + (s.mode === 'search' ? Math.max(0, Math.min(tt, s.t1) - s.t0) * p.v : 0), 0), 0) * p.fw / A);
+  const pts = []; for (let i = 0; i <= N; i++) { const tt = m.end * i / N; pts.push([8 + (w - 16) * i / N, h - 18 - (h - 34) * cov(tt)]); }
+  const nowX = 8 + (w - 16) * Math.min(1, t / m.end), nowY = h - 18 - (h - 34) * cov(t), path = (a) => a.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('');
+  const past = pts.filter((q) => q[0] <= nowX).concat([[nowX, nowY]]), fut = [[nowX, nowY]].concat(pts.filter((q) => q[0] > nowX));
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-label="Search coverage over time"><text x="10" y="14" font-size="10" fill="#55728d" font-family="IBM Plex Sans Arabic">SEARCH COVERAGE ${Math.round(cov(t) * 100)}%</text>
+    <path d="${path(past)}" fill="none" stroke="#f0a400" stroke-width="2"/><path d="${path(fut)}" fill="none" stroke="#f0a400" stroke-width="1.4" stroke-dasharray="3 3" opacity=".55"/>
+    <line x1="${nowX}" x2="${nowX}" y1="16" y2="${h - 16}" stroke="#f0a400" stroke-dasharray="2 3"/><circle cx="${nowX}" cy="${nowY}" r="5" fill="#fff" stroke="#f0a400" stroke-width="2.5"/>
+    <text x="10" y="${h - 4}" font-size="10" fill="#55728d">T+0</text><text x="${w - 10}" y="${h - 4}" font-size="10" fill="#55728d" text-anchor="end">T+${T.fmtDur(m.end)}</text></svg>`;
+}
+function minimap(t) {
+  const m = F.mdl, p = m.p, cv = $('fly-mm-c'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+  const dpr = window.devicePixelRatio || 1; if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const pts = [...m.areaCorners, ...m.drones.map((d) => d.seg[0].a)], xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.min((w - 24) / (x1 - x0 || 1), (h - 24) / (y1 - y0 || 1));
+  const X = (q) => [w / 2 + (q[0] - (x0 + x1) / 2) * k, h / 2 - (q[1] - (y0 + y1) / 2) * k];
+  g.strokeStyle = '#f0a400'; g.lineWidth = 2; g.beginPath(); m.areaCorners.forEach((q, i) => { const [a, b] = X(q); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke();
+  m.drones.forEach((d, k2) => {
+    g.strokeStyle = DCOL[k2 % 4] + '55'; g.lineWidth = 1; g.beginPath(); d.wps.forEach((w2, i) => { const [a, b] = X(w2.xy); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke();
+    g.strokeStyle = DCOL[k2 % 4]; g.lineWidth = 2; g.beginPath(); for (let s = 0; s <= t; s += Math.max(5, t / 200)) { const [a, b] = X(m.posAt(d, s).xy); s ? g.lineTo(a, b) : g.moveTo(a, b); } g.stroke();
+    const [a, b] = X(m.posAt(d, t).xy); g.fillStyle = '#fff'; g.beginPath(); g.arc(a, b, k2 === F.drone ? 6 : 4.5, 0, 7); g.fill(); g.fillStyle = DCOL[k2 % 4]; g.beginPath(); g.arc(a, b, k2 === F.drone ? 4 : 3, 0, 7); g.fill();
+  });
+  const [bx, by] = X(m.drones[0].seg[0].a); g.fillStyle = '#0f2f4c'; g.fillRect(bx - 4, by - 4, 8, 8);
+  if (m.firstHit && t >= m.firstHit.t) { const ob = m.objs.find((o) => o.id === m.firstHit.obj); if (ob) { const [a, b] = X(m.objAt(ob, t)); g.strokeStyle = '#18a56b'; g.lineWidth = 2.5; g.beginPath(); g.arc(a, b, 8, 0, 7); g.stroke(); } }
+  $('fly-mm-n').textContent = (2 * p.R / 1000).toFixed(1) + ' km box';
 }
 function fillCases() {
   const sel = $('fly-case'), opts = F.list.map((r) => `<option value="${esc(r.id)}" ${F.r && F.r.id === r.id ? 'selected' : ''}>${esc(r.id)} · ${esc(r.locText || (T.EVENTS[r.event] || T.EVENTS.other).label)}</option>`).join('');
   if (sel.dataset.h !== opts) { sel.innerHTML = opts; sel.dataset.h = opts; }
 }
 
+/* ---------- flight-control actions ---------- */
+const THERMAL_GLSL = `uniform sampler2D colorTexture; in vec2 v_textureCoordinates;
+void main(){ vec3 c = texture(colorTexture, v_textureCoordinates).rgb; float l = dot(c, vec3(0.299,0.587,0.114));
+  vec3 a = vec3(0.03,0.0,0.18), b = vec3(0.45,0.0,0.55), d = vec3(0.95,0.25,0.1), e = vec3(1.0,0.85,0.2), f = vec3(1.0,1.0,0.95);
+  vec3 o = l < 0.25 ? mix(a,b,l/0.25) : l < 0.5 ? mix(b,d,(l-0.25)/0.25) : l < 0.75 ? mix(d,e,(l-0.5)/0.25) : mix(e,f,(l-0.75)/0.25);
+  out_FragColor = vec4(o, 1.0); }`;
+function tile(name, on) { const b = document.querySelector(`#fly-tiles [data-ft="${name}"]`); if (b) b.setAttribute('aria-pressed', String(!!on)); }
+function action(name) {
+  const C = F.C, sc = F.viewer && F.viewer.scene; if (!sc || !F.mdl) return;
+  const t = simT(), d = F.mdl.drones[F.drone];
+  if (name === 'track') {
+    if (!F.mdl.firstHit || t < F.mdl.firstHit.t) { T.toast('No person detected yet, keep searching'); return; }
+    F.track = !F.track; tile('track', F.track); setView('follow');
+  } else if (name === 'drop') {
+    const s = droneState(d, t); if (s.mode === 'landed') { T.toast(d.id + ' is on the ground'); return; }
+    const t0 = t, la = s.la, lo = s.lo, h0 = s.h;
+    const e = F.viewer.entities.add({ position: new C.CallbackProperty(() => W(la, lo, Math.max(F.seaH + 0.05, h0 - Math.max(0, simT() - t0) * 9)), false),
+      model: { uri: ringModel(), scale: 1.6 }, show: new C.CallbackProperty(() => simT() >= t0, false) });
+    F.ents.push(e); T.toast(`${d.id} dropped a life ring at ${la.toFixed(5)}, ${lo.toFixed(5)}`);
+  } else if (name === 'det') { F.det = !F.det; tile('det', F.det); }
+  else if (name === 'night') {
+    if (F.thermal) { sc.postProcessStages.remove(F.thermal); F.thermal = null; tile('thermal', false); }
+    if (F.night) { sc.postProcessStages.remove(F.night); F.night = null; } else F.night = sc.postProcessStages.add(C.PostProcessStageLibrary.createNightVisionStage());
+    tile('night', !!F.night);
+  } else if (name === 'thermal') {
+    if (F.night) { sc.postProcessStages.remove(F.night); F.night = null; tile('night', false); }
+    if (F.thermal) { sc.postProcessStages.remove(F.thermal); F.thermal = null; } else F.thermal = sc.postProcessStages.add(new C.PostProcessStage({ fragmentShader: THERMAL_GLSL }));
+    tile('thermal', !!F.thermal);
+  } else if (name === 'trails') { F.trails = !F.trails; tile('trails', F.trails); }
+  else if (name === 'next') { F.drone = (F.drone + 1) % F.mdl.drones.length; panels(false); if (F.view === 'overview' || F.view === 'free') setView('follow'); else setView(F.view); }
+  else if (name === 'photo') {
+    sc.render(); const a = document.createElement('a'); a.href = sc.canvas.toDataURL('image/jpeg', 0.92);
+    a.download = `tawq-${F.r.id}-${d.id}-T${Math.round(t)}s.jpg`; document.body.appendChild(a); a.click(); a.remove();
+  }
+}
+let RING = null;
+function ringModel() {
+  if (RING) return RING; const m = new Mesh(), S = 16;
+  for (let i = 0; i < S; i++) { const a = 2 * Math.PI * i / S; m.box(i % 4 < 2 ? 'o' : 'w', [0.32 * Math.cos(a), 0.32 * Math.sin(a), 0.03], [0.14, 0.13, 0.1], a + Math.PI / 2); }
+  return (RING = m.uri({ o: [1, 0.35, 0.05, 0, 0.5], w: [0.95, 0.95, 0.95, 0, 0.5] }));
+}
+
 /* ---------- page hooks called by portal.js ---------- */
 window.TAWQ_FLY = {
   async show(selId) {
-    F.on = true; $('fly-empty').hidden = true;
+    F.on = true;
     if (F.viewer) F.viewer.useDefaultRenderLoop = true;
     if (!F.viewer) {
       $('fly-load').hidden = false;
-      try { await initViewer(); } catch (e) { $('fly-load').textContent = 'Could not load the 3D engine. Check the internet connection and reload.'; return; }
+      try { await initViewer(); } catch (e) { console.error(e); $('fly-load').textContent = 'Could not load the 3D engine. Check the internet connection and reload.'; return; }
       $('fly-load').hidden = true;
     }
     this.update(F.allList || [], selId, true);
@@ -303,21 +465,27 @@ window.TAWQ_FLY = {
     F.allList = list;
     F.list = list.filter((r) => r.sim && r.lat != null && (T.ACTIVE(r) || r.id === selId));
     if (!F.on || !F.viewer) return;
-    const want = F.list.find((r) => r.id === (F.pick || selId)) || F.list.find((r) => r.id === selId) || F.list[0];
+    const want = F.list.find((r) => r.id === F.pick) || F.list.find((r) => r.id === selId) || F.list[0];
     fillCases();
-    if (!want) { clearMission(); F.r = null; F.mdl = null; $('fly-empty').hidden = false; $('fly-hud').hidden = true; return; }
+    if (!want) { clearMission(); F.r = null; F.mdl = null; $('fly-empty').hidden = false; return; }
     $('fly-empty').hidden = true;
     if (force || !F.r || want.id + ':' + want.sim.seed !== F.key || JSON.stringify(want.sim.p) !== JSON.stringify(F.r.sim.p)) { buildMission(want); return; }
-    F.r = want; renderBar();   // pause / speed changes only
+    F.r = want; panels(false);
   }
 };
 window.addEventListener('DOMContentLoaded', () => {
   $('fly-views').addEventListener('click', (e) => { const b = e.target.closest('[data-fv]'); if (b) setView(b.dataset.fv, true); });
-  $('fly-drones').addEventListener('click', (e) => { const b = e.target.closest('[data-fd]'); if (!b) return; F.drone = +b.dataset.fd; renderBar(); if (F.view === 'overview' || F.view === 'free') setView('third'); });
+  $('fly-fleet').addEventListener('click', (e) => { const b = e.target.closest('[data-fd]'); if (!b) return; F.drone = +b.dataset.fd; panels(false); setView(F.view === 'overview' || F.view === 'free' ? 'follow' : F.view); });
+  $('fly-tiles').addEventListener('click', (e) => { const b = e.target.closest('[data-ft]'); if (b) action(b.dataset.ft); });
   $('fly-case').onchange = (e) => { F.pick = e.target.value; const r = F.list.find((x) => x.id === F.pick); if (r) buildMission(r); };
   $('fly-play').onclick = () => { if (F.r && T.portal) T.portal.simCtl(F.r, F.r.sim.paused ? 'resume' : 'pause'); };
   $('fly-speed').onchange = (e) => { if (F.r && T.portal) T.portal.simCtl(F.r, 'speed', +e.target.value); };
-  $('fly-gimbal').oninput = (e) => { F.gimbal = +e.target.value; };
+  $('fly-zin').onclick = () => F.viewer && zoom(1);
+  $('fly-zout').onclick = () => F.viewer && zoom(-1);
+  $('fly-home').onclick = () => { if (F.mdl) setView('overview', true); };
+  $('fly-panels').onclick = () => $('fly-fx').classList.toggle('nopanels');
+  $('fly-mm').onclick = () => { if (F.mdl) setView('overview', true); };
+  $('fly-mm').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && F.mdl) { e.preventDefault(); setView('overview', true); } };
   $('fly-style').value = F.style;
   $('fly-style').onchange = (e) => { store('tawq.fly.style', e.target.value); location.reload(); };
   $('fly-key-save').onclick = () => { const v = $('fly-key-in').value.trim(); if (!v) return; store('tawq.ion', v); store('tawq.fly.style', 'photo'); location.reload(); };

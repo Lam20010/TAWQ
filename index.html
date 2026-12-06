@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/portal.css">
 <link rel="stylesheet" href="css/portal-glass.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap">
 <link rel="stylesheet" href="css/fly3d.css">
 </head>
 <body>
@@ -74,26 +75,69 @@
       </div>
     </section>
 
-    <!-- 3D DRONE VIEW (Google photorealistic 3D) -->
-    <section id="pg-fly" class="page" hidden>
-      <div class="card fly-card">
-        <div class="card-h"><h2>3D drone view</h2><span class="live"><i></i>LIVE</span>
-          <div class="map-tools">
-            <select id="fly-case" aria-label="Mission"></select>
-            <div class="seg" role="group" aria-label="Camera" id="fly-views"><button type="button" data-fv="overview" aria-pressed="false">Overview</button><button type="button" data-fv="free" aria-pressed="false">Free</button><button type="button" data-fv="third" aria-pressed="true">3rd person</button><button type="button" data-fv="first" aria-pressed="false">1st person</button></div>
-            <button type="button" class="tbtn" id="fly-play">Pause</button>
-            <select id="fly-speed" aria-label="Simulation speed"><option value="1">1×</option><option value="10">10×</option><option value="30">30×</option><option value="60">60×</option></select>
-            <select id="fly-style" aria-label="Map style"><option value="photo">Google 3D</option><option value="basic">Basic 3D map</option></select>
-          </div>
-        </div>
-        <div class="fly-sub"><div class="fly-drones" id="fly-drones"></div><label class="fly-g">Camera tilt <input type="range" id="fly-gimbal" min="20" max="90" step="5" value="50"></label></div>
-        <div class="fly-box-wrap">
+    <!-- 3D DRONE VIEW (Google photorealistic 3D mission console) -->
+    <section id="pg-fly" class="page fly" hidden>
+      <div class="fx" id="fly-fx">
+        <div class="stage">
           <div id="fly-map"></div>
-          <div id="fly-hud" class="fly-hud" hidden><div class="fly-hud-t mono" id="fly-hud-t"></div><div class="fly-cross"></div><div id="fly-boxes"></div><div class="fly-hud-b mono"><span class="rec">● REC</span> YOLO26s · live detection</div></div>
-          <div class="fly-stat" id="fly-stat"></div>
-          <div class="fly-msg" id="fly-load" hidden>Loading Google 3D…</div>
+          <div class="fly-hud" id="fly-hud" hidden><div class="fly-cross"></div></div>
+          <div id="fly-boxes"></div>
+          <div class="fly-hud-t" id="fly-hud-t" hidden></div>
+          <div class="fly-help" id="fly-help" hidden></div>
+          <div class="f-tools">
+            <button type="button" id="fly-zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button type="button" id="fly-zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <button type="button" id="fly-home" aria-label="Recenter on the mission"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+            <button type="button" id="fly-panels" aria-label="Hide or show panels"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg></button>
+          </div>
           <form class="fly-key" id="fly-key" hidden onsubmit="return false"><b>Turn on Google 3D</b><p>Paste your Cesium ion access token (ion.cesium.com → Access Tokens). It stays in this browser only.</p><input id="fly-key-in" type="password" placeholder="Cesium ion token" aria-label="Cesium ion token" autocomplete="off"><div><button class="btn primary" type="submit" id="fly-key-save">Use Google 3D</button><button class="btn" type="button" id="fly-key-x">Not now</button></div></form>
+          <div class="fly-msg" id="fly-load" hidden>Loading Google 3D…</div>
           <div class="fly-msg" id="fly-empty" hidden><div><b>No drone mission running</b><p>Select a case on the Dashboard and press “Launch drone search”. The flight appears here in 3D.</p><a class="btn primary" href="#ops">Go to Dashboard</a></div></div>
+        </div>
+
+        <div class="p f-top keep">
+          <div class="f-brand"><svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M7.5 7.5l3 3M16.5 7.5l-3 3M7.5 16.5l3-3M16.5 16.5l-3-3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg><span>TAWQ</span></div>
+          <select id="fly-case" aria-label="Mission"></select>
+          <div class="f-tabs" role="group" aria-label="Camera" id="fly-views">
+            <button type="button" data-fv="overview" aria-pressed="true">Overview</button>
+            <button type="button" data-fv="follow" aria-pressed="false">Follow drone</button>
+            <button type="button" data-fv="cam" aria-pressed="false">Drone camera</button>
+            <button type="button" data-fv="top" aria-pressed="false">Top-down</button>
+            <button type="button" data-fv="free" aria-pressed="false">Free fly</button>
+          </div>
+          <div class="f-chip ft"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Flight time<b id="fly-ft">00:00</b></span></div>
+          <div class="f-chip up"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg><span>Uplink<b id="fly-up">—</b></span></div>
+          <button type="button" class="f-btn" id="fly-play">Pause</button>
+          <select id="fly-speed" aria-label="Simulation speed"><option value="1">1×</option><option value="10">10×</option><option value="30">30×</option><option value="60">60×</option></select>
+          <select id="fly-style" aria-label="Map style"><option value="photo">Google 3D</option><option value="basic">Basic 3D map</option></select>
+        </div>
+
+        <div class="f-left">
+          <div class="p"><h3>Fleet list <small id="fly-fleet-n"></small></h3><div class="f-fleet" id="fly-fleet"></div></div>
+          <div class="p"><h3>Live telemetry <small><i class="dot"></i>Live</small></h3><div class="f-tele" id="fly-tele"></div></div>
+          <div class="p"><h3>Power system <small id="fly-pow-id"></small></h3><div class="f-pow" id="fly-pow"></div><p class="f-note">Telemetry is simulated from the mission plan.</p></div>
+        </div>
+
+        <div class="f-right">
+          <div class="p"><h3>Navigation <small id="fly-nav-id"></small></h3><div class="f-chart" id="fly-chart"></div><div class="f-nav3" id="fly-nav3"></div><div class="f-prog" id="fly-prog"></div></div>
+          <div class="p"><h3>Mission map <small id="fly-mm-n"></small></h3><div class="f-mm" id="fly-mm" role="button" tabindex="0" aria-label="Mission map, click to view the whole search area"><canvas id="fly-mm-c"></canvas></div></div>
+        </div>
+
+        <div class="f-wps" id="fly-wps"></div>
+
+        <div class="p f-ctl">
+          <h3>Flight control <small id="fly-ctl-n"></small></h3>
+          <div class="f-tiles" id="fly-tiles">
+            <button type="button" class="f-tile" data-ft="track" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Auto-track person</button>
+            <button type="button" class="f-tile" data-ft="drop" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="15" r="5"/><circle cx="12" cy="15" r="2"/><path d="M12 2v6M9 5l3 3 3-3"/></svg>Drop life ring</button>
+            <button type="button" class="f-tile" data-ft="det" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c.8-2.4 2.2-3.5 4-3.5s3.2 1.1 4 3.5"/></svg>Survivor detection</button>
+            <button type="button" class="f-tile" data-ft="night" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Night vision</button>
+            <button type="button" class="f-tile" data-ft="thermal" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg>Thermal scan</button>
+            <button type="button" class="f-tile" data-ft="trails" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 18c3 0 3-6 6-6s3 6 6 6 3-12 6-12"/></svg>Flight paths</button>
+            <button type="button" class="f-tile" data-ft="next" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Next drone</button>
+            <button type="button" class="f-tile" data-ft="photo" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></svg>Snapshot</button>
+          </div>
+          <div class="f-uav" id="fly-uav"></div>
         </div>
       </div>
     </section>
