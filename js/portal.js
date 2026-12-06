@@ -17,7 +17,7 @@ const LVC = { critical: '#FF6B6B', high: '#F5C542', medium: '#58C9F3', low: '#BD
 const evLabel = (r) => (T.EVENTS[r.event] || T.EVENTS.other).label;
 
 /* ---------- routing ---------- */
-const PAGES = ['ops', 'feed', 'cases', 'stats', 'fleet', 'voice'];
+const PAGES = ['ops', 'fly', 'feed', 'cases', 'stats', 'fleet', 'voice'];
 function route() {
   const h = (location.hash || '#ops').slice(1);
   const isApp = h === 'app';
@@ -29,6 +29,7 @@ function route() {
   document.querySelectorAll('.side nav a').forEach((a) => { if (a.dataset.pg === P.page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (P.page === 'ops' && P.map) setTimeout(() => P.map.resize(), 30);
   if (P.page === 'feed') { ensureMiniMap(); setTimeout(() => P.mini && P.mini.resize(), 30); }
+  if (window.TAWQ_FLY) { if (P.page === 'fly') window.TAWQ_FLY.show(P.sel); else window.TAWQ_FLY.hide(); }
   renderAll(P.list);
 }
 window.addEventListener('hashchange', route);
@@ -164,7 +165,7 @@ function renderPlan(r) {
     <div class="wide"><span><small>Expected survival at ${i.waterC} °C</small><b>${esc(pl.survival)}</b></span><span><small>Max altitude for 10 px</small><b>${pl.altMax.toFixed(0)} m</b></span></div>
   </div><p class="fine">Leeway, error and sweep-width figures are planning approximations; the YOLO detection odds use the person's size in pixels at the 1280 model input.</p></details>
   ${pl.grounded ? '<p class="warnline">Wind or visibility is beyond drone limits — dispatch a boat or helicopter.</p>' : pl.core ? `<p class="warnline">Full probable area is ±${(pl.Rfull / 1000).toFixed(1)} km; this sortie searches the most likely core first. ${pl.dronesFor30} drones would cover all of it in 30 min.</p>` : ''}
-  <div class="btnrow">${sim ? `<button class="btn" id="sim-pause" type="button">${sim.paused ? 'Resume' : 'Pause'}</button><select id="sim-sp" class="btn" aria-label="Speed">${[1, 10, 30, 60].map((s) => `<option value="${s}" ${sim.speed === s ? 'selected' : ''}>${s}×</option>`).join('')}</select><button class="btn" id="sim-rtb2" type="button">Return to base</button><button class="btn" id="sim-new" type="button">Re-plan &amp; relaunch</button>` : `<button class="btn warn" id="launch" type="button" ${pl.grounded || !T.ACTIVE(r) ? 'disabled' : ''}>Launch drone search</button>`}</div>`;
+  <div class="btnrow">${sim ? `<button class="btn" id="sim-pause" type="button">${sim.paused ? 'Resume' : 'Pause'}</button><select id="sim-sp" class="btn" aria-label="Speed">${[1, 10, 30, 60].map((s) => `<option value="${s}" ${sim.speed === s ? 'selected' : ''}>${s}×</option>`).join('')}</select><button class="btn" id="sim-rtb2" type="button">Return to base</button><button class="btn" id="sim-new" type="button">Re-plan &amp; relaunch</button><a class="btn primary" href="#fly">View in 3D</a>` : `<button class="btn warn" id="launch" type="button" ${pl.grounded || !T.ACTIVE(r) ? 'disabled' : ''}>Launch drone search</button>`}</div>`;
   el.querySelectorAll('details[data-more]').forEach((d) => d.ontoggle = () => { P.more = P.more || {}; P.more[d.dataset.more] = d.open; });
   const f = $('plan-form');
   f.obj.value = i.obj;
@@ -635,6 +636,7 @@ function renderAll(list) {
   if (P.page === 'fleet') renderFleet(list);
   if (P.page === 'voice') renderVoice();
   if (P.page === 'feed') renderConsole();
+  if (window.TAWQ_FLY) window.TAWQ_FLY.update(list, P.sel);
 }
 function renderDetLog() {
   if (!$('det-log')) return;
@@ -644,6 +646,7 @@ function renderDetLog() {
   $('det-log').innerHTML = items.slice(0, 40).map(({ r, e }) => `<div class="row"><time>T+${T.fmtDur(e.t)}</time><span class="tag ${e.fp ? 'f' : e.cls === 'swimmer' ? 't' : 'o'}">${esc(e.cls)} ${e.conf.toFixed(2)}</span><span class="mono">${esc(e.drone)}</span><span>${e.fp ? 'rejected — below threshold' : e.cls === 'swimmer' ? (e.conf >= r.sim.p.thr ? 'swimmer candidate' : 'weak swimmer signal') : 'reference object'} · ${esc(r.id)}</span></div>`).join('') || '<p class="muted">No detections yet. Detections from the drones’ cameras appear here.</p>';
 }
 
+T.portal = { simCtl: (r, op, val) => simCtl(r, op, val), get sel() { return P.sel; } };
 window.addEventListener('DOMContentLoaded', () => {
   initMap();
   $('chips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; P.filter = b.dataset.k; renderAll(P.list); });

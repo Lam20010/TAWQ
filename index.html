@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/portal.css">
 <link rel="stylesheet" href="css/portal-glass.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/fly3d.css">
 </head>
 <body>
 <!-- ================= RESCUE PORTAL ================= -->
@@ -19,6 +20,7 @@
     <nav>
       <p class="grp">Operations</p>
       <a href="#ops" data-pg="ops"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+      <a href="#fly" data-pg="fly"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>3D drone view</a>
       <a href="#feed" data-pg="feed"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Drone live feed</a>
       <a href="#cases" data-pg="cases"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Cases<span class="badge" id="nav-new" hidden>0</span></a>
       
@@ -69,6 +71,30 @@
         <div class="card" id="case-card"></div>
         <div class="card" id="plan-card"></div>
         <div class="card" id="cond-card"></div>
+      </div>
+    </section>
+
+    <!-- 3D DRONE VIEW (Google photorealistic 3D) -->
+    <section id="pg-fly" class="page" hidden>
+      <div class="card fly-card">
+        <div class="card-h"><h2>3D drone view</h2><span class="live"><i></i>LIVE</span>
+          <div class="map-tools">
+            <select id="fly-case" aria-label="Mission"></select>
+            <div class="seg" role="group" aria-label="Camera" id="fly-views"><button type="button" data-fv="overview" aria-pressed="false">Overview</button><button type="button" data-fv="free" aria-pressed="false">Free</button><button type="button" data-fv="third" aria-pressed="true">3rd person</button><button type="button" data-fv="first" aria-pressed="false">1st person</button></div>
+            <button type="button" class="tbtn" id="fly-play">Pause</button>
+            <select id="fly-speed" aria-label="Simulation speed"><option value="1">1×</option><option value="10">10×</option><option value="30">30×</option><option value="60">60×</option></select>
+            <select id="fly-style" aria-label="Map style"><option value="photo">Google 3D</option><option value="basic">Basic 3D map</option></select>
+          </div>
+        </div>
+        <div class="fly-sub"><div class="fly-drones" id="fly-drones"></div><label class="fly-g">Camera tilt <input type="range" id="fly-gimbal" min="20" max="90" step="5" value="50"></label></div>
+        <div class="fly-box-wrap">
+          <div id="fly-map"></div>
+          <div id="fly-hud" class="fly-hud" hidden><div class="fly-hud-t mono" id="fly-hud-t"></div><div class="fly-cross"></div><div id="fly-boxes"></div><div class="fly-hud-b mono"><span class="rec">● REC</span> YOLO26s · live detection</div></div>
+          <div class="fly-stat" id="fly-stat"></div>
+          <div class="fly-msg" id="fly-load" hidden>Loading Google 3D…</div>
+          <form class="fly-key" id="fly-key" hidden onsubmit="return false"><b>Turn on Google 3D</b><p>Paste your Cesium ion access token (ion.cesium.com → Access Tokens). It stays in this browser only.</p><input id="fly-key-in" type="password" placeholder="Cesium ion token" aria-label="Cesium ion token" autocomplete="off"><div><button class="btn primary" type="submit" id="fly-key-save">Use Google 3D</button><button class="btn" type="button" id="fly-key-x">Not now</button></div></form>
+          <div class="fly-msg" id="fly-empty" hidden><div><b>No drone mission running</b><p>Select a case on the Dashboard and press “Launch drone search”. The flight appears here in 3D.</p><a class="btn primary" href="#ops">Go to Dashboard</a></div></div>
+        </div>
       </div>
     </section>
 
@@ -140,6 +166,7 @@
 <script src="js/core.js"></script>
 <script src="js/map3d.js"></script>
 <script src="js/portal.js"></script>
+<script src="js/fly3d.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

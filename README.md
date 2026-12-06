@@ -6,6 +6,16 @@ Maritime search and rescue for Saudi Arabia's Red Sea and Gulf coasts. Capstone 
 - **Rescue portal** (`/#ops`): 3D map of Saudi Arabia, priority queue, IAMSAR-style drift and search planning (wind, current, leeway, sea state, light, camera footprint, POD/POS), and a live simulation of the drones flying the search with YOLO26s detections.
 - Both sides share one live list of reports through the small server in `server.py` (Python standard library only, Server-Sent Events).
 
+- **3D drone view** (`/#fly`): the selected case's drone search in Google's photorealistic 3D (CesiumJS), synced with the dashboard's simulation. Overview, free camera, 3rd person and 1st person with a live HUD and YOLO-style detection boxes. Open it from the sidebar or the planner's **View in 3D** button.
+
+## Google 3D (Cesium ion token)
+
+The 3D drone view needs a free Cesium ion token (ion.cesium.com → Access Tokens). Keep it out of the repo:
+- locally: `set TAWQ_ION_TOKEN=your-token` (Windows) or `export TAWQ_ION_TOKEN=your-token`, then `python server.py`
+- on Render: Environment → `TAWQ_ION_TOKEN`
+- or paste it once on the 3D page (stored in that browser only).
+Without a token the page uses a basic 3D terrain map.
+
 ## Run locally
 
 ```
