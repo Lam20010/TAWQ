@@ -84,6 +84,7 @@ function localAnswer(q) {
 /* ---------- ask ---------- */
 async function ask(q) {
   q = q.trim(); if (!q || A.busy) return;
+  if (V.conv) { push('user', q); try { V.conv.sendUserMessage(q); } catch (e) { /* fall through */ } return; }
   push('user', q); A.busy = true; setBusy(true);
   const history = A.log.filter((m) => m.role === 'user' || m.role === 'assistant').slice(-7, -1).map((m) => ({ role: m.role, text: m.text }));
   let ans = null, how = '';
@@ -123,9 +124,9 @@ function tickMissions() {
     m.drones.forEach((d) => {
       const before = seen.modes[d.id];
       if (before && before !== d.mode) {
-        if (d.mode === 'search') update(L(`${d.id} reached the search area for ${r.id} and started scanning.`, `${d.id} وصل منطقة البحث لـ ${r.id} وبدأ المسح.`));
+        if (d.mode === 'search') update(L(`${d.id} reached the search area for ${r.id} and started scanning.`, `${d.id} وصل منطقة البحث لـ ${r.id} وبدأ المسح.`), false, true);
         if (d.mode === 'rtb') update(L(`${d.id} is returning to ${m.base} (battery ${d.battery}%).`, `${d.id} عائد إلى ${m.base} (البطارية ${d.battery}%).`));
-        if (d.mode === 'landed') update(L(`${d.id} landed at ${m.base}.`, `${d.id} هبط في ${m.base}.`));
+        if (d.mode === 'landed') update(L(`${d.id} landed at ${m.base}.`, `${d.id} هبط في ${m.base}.`), false, true);
       }
       seen.modes[d.id] = d.mode;
       if (d.battery <= 25 && !seen.low[d.id] && d.mode !== 'landed') { seen.low[d.id] = 1; update(L(`${d.id} battery is low (${d.battery}%).`, `بطارية ${d.id} منخفضة (${d.battery}%).`)); }
@@ -134,7 +135,7 @@ function tickMissions() {
     if (m.done && !seen.done) { seen.done = true; update(L(`Drone search for ${r.id} is complete: ${m.coverage}% of the area covered${m.hit ? '' : ', no detection'}.`, `اكتمل بحث الدرونات لـ ${r.id}: تغطية ${m.coverage}%${m.hit ? '' : '، دون رصد'}.`)); }
   });
 }
-function update(text, urgent) { push('update', text, urgent ? 'urgent' : ''); speak(text); if (!A.open) { A.unread++; badge(); } }
+function update(text, urgent, quiet) { push('update', text, urgent ? 'urgent' : ''); if (!toVoice(text, !quiet)) speak(text); if (!A.open) { A.unread++; badge(); } }
 
 /* ---------- voice ---------- */
 function speak(text) {
@@ -156,12 +157,69 @@ function listen() {
   rec.start();
 }
 
+
+/* ---------- hands-free voice (ElevenLabs "Tawq Ops" agent) ----------
+   The microphone stays open on every portal page. The agent reads the dashboard through client tools,
+   moves the portal (pages, cases, 3D cameras, mission controls), and announces live updates sent to it. */
+const OPS_AGENT = 'agent_5501m96cq2tsf4vb6afd4hn7kzcp';
+const findCase = (q) => { q = String(q || '').trim().toUpperCase(); if (!q) return null;
+  return A.list.find((r) => r.id.toUpperCase() === q) || A.list.find((r) => r.id.endsWith(q.replace(/\D/g, '').slice(-4))) || null; };
+const runningFor = (id) => (id ? findCase(id) : null) || A.list.find((r) => r.id === (T.portal && T.portal.sel) && r.sim) || A.list.find((r) => r.sim && T.ACTIVE(r));
+const TOOLS = {
+  get_dashboard: () => JSON.parse(snapshot()),
+  get_case: ({ case_id }) => { const r = findCase(case_id); return r ? caseInfo(r) : { error: 'No case ' + case_id + ' on the dashboard' }; },
+  get_drones: ({ case_id }) => { const list = case_id ? [findCase(case_id)].filter(Boolean) : A.list.filter((r) => r.sim && T.ACTIVE(r));
+    return list.length ? list.map((r) => ({ case: r.id, mission: mission(r) })) : { info: 'No drones flying' }; },
+  go_to_page: ({ page }) => { location.hash = '#' + page; return { ok: true, page }; },
+  open_case: ({ case_id }) => { const r = findCase(case_id); if (!r) return { error: 'No case ' + case_id };
+    if (location.hash !== '#ops') location.hash = '#ops'; setTimeout(() => T.portal && T.portal.select(r.id), 150); return { ok: true, case: r.id }; },
+  set_camera: ({ view, drone_id, case_id }) => { const r = case_id ? findCase(case_id) : null;
+    if (location.hash !== '#fly') location.hash = '#fly';
+    setTimeout(() => window.TAWQ_FLY && window.TAWQ_FLY.control({ view, drone: drone_id, caseId: r ? r.id : null }), 300);
+    return { ok: true, view, drone: drone_id || 'current' }; },
+  mission_control: ({ action, speed, case_id }) => { const r = runningFor(case_id); if (!r || !r.sim) return { error: 'No running drone mission' };
+    if (action === 'speed') T.portal.simCtl(r, 'speed', [1, 10, 30, 60].includes(+speed) ? +speed : 10); else T.portal.simCtl(r, action);
+    return { ok: true, case: r.id, action, speed }; },
+  update_case_status: async ({ case_id, status, note }) => { const r = findCase(case_id); if (!r) return { error: 'No case ' + case_id };
+    if (!T.STATUSES.includes(status)) return { error: 'Unknown status' };
+    await T.pushUpdate(r, { by: 'Ops voice', s: status, note: note || 'Status set by voice' }, { status }); return { ok: true, case: r.id, status }; }
+};
+const V = { conv: null, on: false, mode: 'off', retry: 0 };
+function vstate(mode) { V.mode = mode; const b = $('ag-live'); if (!b) return;
+  b.setAttribute('aria-pressed', String(V.on)); b.dataset.mode = mode;
+  b.querySelector('span').textContent = !V.on ? L('Voice off', 'الصوت مطفأ') : mode === 'connecting' ? L('Connecting…', 'جارٍ الاتصال…') : mode === 'speaking' ? L('Speaking', 'يتحدث') : L('Listening', 'يستمع');
+  const f = $('ag-fab'); if (f) f.dataset.voice = V.on ? mode : ''; }
+async function voiceStart(silent) {
+  const Conv = window.ElevenLabsClient && window.ElevenLabsClient.Conversation;
+  if (!Conv) { T.toast(L('Voice engine did not load. Check the internet connection.', 'لم يتم تحميل محرك الصوت. تحقق من الاتصال.')); voiceStop(); return; }
+  V.on = true; vstate('connecting');
+  const clientTools = {}; Object.keys(TOOLS).forEach((k) => { clientTools[k] = async (p) => JSON.stringify(await TOOLS[k](p || {})); });
+  try {
+    V.conv = await Conv.startSession({ agentId: OPS_AGENT, connectionType: 'websocket', clientTools,
+      overrides: { agent: Object.assign({ language: isAr() ? 'ar' : 'en' }, silent ? { firstMessage: '' } : {}) },
+      onMessage: ({ message, source }) => { if (!message || message.startsWith('[LIVE UPDATE]')) return; push(source === 'user' ? 'user' : 'assistant', message, source === 'user' ? 'voice' : 'claude-voice'); },
+      onModeChange: ({ mode }) => vstate(mode === 'speaking' ? 'speaking' : 'listening'),
+      onDisconnect: () => { V.conv = null; if (V.on) { vstate('connecting'); setTimeout(() => V.on && !V.conv && voiceStart(true), Math.min(8000, 1500 * ++V.retry)); } },
+      onError: (e) => console.warn('voice', e) });
+    V.retry = 0; vstate('listening');
+  } catch (e) {
+    console.warn(e); V.conv = null;
+    T.toast(/permission|NotAllowed/i.test(String(e)) ? L('Allow the microphone for this page to talk to Tawq Ops.', 'اسمح باستخدام الميكروفون لهذه الصفحة للتحدث مع طوق.') : L('Could not start voice. Try again.', 'تعذّر تشغيل الصوت. حاول مرة أخرى.'));
+    voiceStop();
+  }
+}
+function voiceStop() { V.on = false; const c = V.conv; V.conv = null; if (c) { try { c.endSession(); } catch (e) { /* closed */ } } vstate('off'); }
+function toVoice(text, important) {
+  if (!V.conv) return false;
+  try { important ? V.conv.sendUserMessage('[LIVE UPDATE] ' + text) : V.conv.sendContextualUpdate('[LIVE UPDATE] ' + text); return true; } catch (e) { return false; }
+}
+
 /* ---------- panel ---------- */
 function push(role, text, tag) {
   A.log.push({ role, text, tag, t: Date.now() }); if (A.log.length > 120) A.log.shift();
   const el = document.createElement('div'); el.className = 'ag-m ' + role + (tag ? ' ' + tag : '');
   const who = role === 'user' ? L('You', 'أنت') : role === 'update' ? L('Update', 'تحديث') : 'Tawq Ops';
-  const src = tag === 'rules' ? L(' · built-in', ' · مدمج') : tag === 'claude' ? ' · Claude' : '';
+  const src = tag === 'rules' ? L(' · built-in', ' · مدمج') : tag === 'claude' ? ' · Claude' : tag === 'voice' ? L(' · voice', ' · صوت') : tag === 'claude-voice' ? L(' · voice agent', ' · المساعد الصوتي') : '';
   el.innerHTML = `<small>${esc(who)} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${src}</small><p></p>`;
   el.querySelector('p').textContent = text; el.dir = 'auto';
   const box = $('ag-log'); box.appendChild(el); box.scrollTop = box.scrollHeight;
@@ -180,7 +238,9 @@ window.addEventListener('DOMContentLoaded', () => {
   $('ag-x').onclick = () => toggle(false);
   $('ag-voice').onclick = () => setVoice(!A.voice);
   setVoice(A.voice);
-  $('ag-mic').onclick = listen;
+  $('ag-mic').onclick = () => (V.on ? voiceStop() : voiceStart(false));
+  $('ag-live').onclick = () => (V.on ? voiceStop() : voiceStart(false));
+  vstate('off');
   $('ag-form').onsubmit = (e) => { e.preventDefault(); const v = $('ag-in').value; $('ag-in').value = ''; ask(v); };
   $('ag-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (!b) return;
     const q = { brief: L('Brief me on everything happening now.', 'لخّص لي كل ما يحدث الآن.'), drones: L('What are the drones doing?', 'ماذا تفعل الدرونات الآن؟'), crit: L('Which reports are most urgent and why?', 'ما أكثر البلاغات إلحاحاً ولماذا؟'), found: L('Has anyone been found or detected?', 'هل تم العثور على أحد أو رصده؟') }[b.dataset.q];
