@@ -25,6 +25,7 @@ function route() {
   if (isApp) { window.TAWQ_APP && window.TAWQ_APP.show(); return; }
   P.page = PAGES.includes(h) ? h : 'ops';
   PAGES.forEach((p) => { $('pg-' + p).hidden = p !== P.page; });
+  document.body.classList.toggle('on-fly', P.page === 'fly');
   document.querySelectorAll('.side nav a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.pg === P.page) || a.removeAttribute('aria-current'));
   document.querySelectorAll('.side nav a').forEach((a) => { if (a.dataset.pg === P.page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (P.page === 'ops' && P.map) setTimeout(() => P.map.resize(), 30);
