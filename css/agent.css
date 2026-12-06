@@ -78,3 +78,9 @@
 .ag-dock-go:focus-visible,.ag-dock-x:focus-visible{outline:2px solid #1f8fd6;outline-offset:2px}
 @media (max-width:760px){.ag-dock{left:10px;right:84px;transform:none;max-width:none}.ag-dock-go em{max-width:none}}
 @media (prefers-reduced-motion:reduce){.ag-orb{animation:none!important}}
+
+/* on the 3D view the flight-control panel owns the bottom: move the voice bar to the top-centre */
+body.on-fly .ag-dock{bottom:auto;top:178px;max-width:min(520px,calc(100vw - 900px))}
+body.on-fly .ag-dock-go em{max-width:320px}
+@media (max-width:1300px){body.on-fly .ag-dock{max-width:min(460px,calc(100vw - 120px))}}
+@media (max-width:1100px){body.on-fly .ag-dock{top:auto;bottom:18px}}
