@@ -126,7 +126,7 @@ function tickMissions() {
       if (before && before !== d.mode) {
         if (d.mode === 'search') update(L(`${d.id} reached the search area for ${r.id} and started scanning.`, `${d.id} وصل منطقة البحث لـ ${r.id} وبدأ المسح.`), false, true);
         if (d.mode === 'rtb') update(L(`${d.id} is returning to ${m.base} (battery ${d.battery}%).`, `${d.id} عائد إلى ${m.base} (البطارية ${d.battery}%).`));
-        if (d.mode === 'landed') update(L(`${d.id} landed at ${m.base}.`, `${d.id} هبط في ${m.base}.`), false, true);
+        if (d.mode === 'landed') update(L(`${d.id} landed at ${m.base}.`, `${d.id} هبط في ${m.base}.`));
       }
       seen.modes[d.id] = d.mode;
       if (d.battery <= 25 && !seen.low[d.id] && d.mode !== 'landed') { seen.low[d.id] = 1; update(L(`${d.id} battery is low (${d.battery}%).`, `بطارية ${d.id} منخفضة (${d.battery}%).`)); }
@@ -135,7 +135,7 @@ function tickMissions() {
     if (m.done && !seen.done) { seen.done = true; update(L(`Drone search for ${r.id} is complete: ${m.coverage}% of the area covered${m.hit ? '' : ', no detection'}.`, `اكتمل بحث الدرونات لـ ${r.id}: تغطية ${m.coverage}%${m.hit ? '' : '، دون رصد'}.`)); }
   });
 }
-function update(text, urgent, quiet) { push('update', text, urgent ? 'urgent' : ''); if (!toVoice(text, !quiet)) speak(text); if (!A.open) { A.unread++; badge(); } }
+function update(text, urgent) { push('update', text, urgent ? 'urgent' : ''); if (!toVoice(text, true)) speak(text); if (!A.open) { A.unread++; badge(); } }
 
 /* ---------- voice ---------- */
 function speak(text) {
@@ -178,8 +178,16 @@ const TOOLS = {
     setTimeout(() => window.TAWQ_FLY && window.TAWQ_FLY.control({ view, drone: drone_id, caseId: r ? r.id : null }), 300);
     return { ok: true, view, drone: drone_id || 'current' }; },
   mission_control: ({ action, speed, case_id }) => { const r = runningFor(case_id); if (!r || !r.sim) return { error: 'No running drone mission' };
-    if (action === 'speed') T.portal.simCtl(r, 'speed', [1, 10, 30, 60].includes(+speed) ? +speed : 10); else T.portal.simCtl(r, action);
+    if (action === 'speed') T.portal.simCtl(r, 'speed', [1, 10, 30, 60].includes(+speed) ? +speed : 10); else T.portal.simCtl(r, action === 'rtb' ? 'rtb' : action);
     return { ok: true, case: r.id, action, speed }; },
+  launch_drone_search: async ({ case_id }) => { const r = findCase(case_id); if (!r) return { error: 'No case ' + case_id };
+    if (r.sim && T.ACTIVE(r)) return { info: 'Drones are already flying for ' + r.id, mission: mission(r) };
+    if (!T.ACTIVE(r)) return { error: r.id + ' is ' + r.status + ', reopen it first' };
+    if (location.hash !== '#ops') location.hash = '#ops';
+    await new Promise((res) => setTimeout(res, 200)); T.portal.select(r.id);
+    for (let i = 0; i < 20; i++) { await new Promise((res) => setTimeout(res, 150)); const b = document.getElementById('launch'); if (b) { if (b.disabled) return { error: 'Launch is blocked: wind or visibility beyond drone limits, or the case is not active' }; b.click(); break; } }
+    await new Promise((res) => setTimeout(res, 900)); const x = findCase(r.id);
+    return x && x.sim ? { ok: true, case: x.id, drones: x.sim.p.droneIds, base: x.sim.p.baseName } : { error: 'Could not launch (no free drones?)' }; },
   update_case_status: async ({ case_id, status, note }) => { const r = findCase(case_id); if (!r) return { error: 'No case ' + case_id };
     if (!T.STATUSES.includes(status)) return { error: 'Unknown status' };
     await T.pushUpdate(r, { by: 'Ops voice', s: status, note: note || 'Status set by voice' }, { status }); return { ok: true, case: r.id, status }; }
@@ -188,7 +196,9 @@ const V = { conv: null, on: false, mode: 'off', retry: 0 };
 function vstate(mode) { V.mode = mode; const b = $('ag-live'); if (!b) return;
   b.setAttribute('aria-pressed', String(V.on)); b.dataset.mode = mode;
   b.querySelector('span').textContent = !V.on ? L('Voice off', 'الصوت مطفأ') : mode === 'connecting' ? L('Connecting…', 'جارٍ الاتصال…') : mode === 'speaking' ? L('Speaking', 'يتحدث') : L('Listening', 'يستمع');
-  const f = $('ag-fab'); if (f) f.dataset.voice = V.on ? mode : ''; }
+  const f = $('ag-fab'); if (f) f.dataset.voice = V.on ? mode : '';
+  const d = $('ag-dock'); if (d) { d.dataset.mode = V.on ? mode : 'off'; $('ag-dock-st').textContent = !V.on ? L('Tawq Ops is off · tap to talk', 'طوق متوقف · اضغط للتحدث') : mode === 'connecting' ? L('Connecting…', 'جارٍ الاتصال…') : mode === 'speaking' ? L('Tawq Ops is speaking', 'طوق يتحدث') : L('Listening · just talk', 'أسمعك · تحدّث'); } }
+function dockLine(text, who) { const el = $('ag-dock-tx'); if (!el) return; el.textContent = text; el.dataset.who = who; el.dir = 'auto'; }
 async function voiceStart(silent) {
   const Conv = window.ElevenLabsClient && window.ElevenLabsClient.Conversation;
   if (!Conv) { T.toast(L('Voice engine did not load. Check the internet connection.', 'لم يتم تحميل محرك الصوت. تحقق من الاتصال.')); voiceStop(); return; }
@@ -197,7 +207,7 @@ async function voiceStart(silent) {
   try {
     V.conv = await Conv.startSession({ agentId: OPS_AGENT, connectionType: 'websocket', clientTools,
       overrides: { agent: Object.assign({ language: isAr() ? 'ar' : 'en' }, silent ? { firstMessage: '' } : {}) },
-      onMessage: ({ message, source }) => { if (!message || message.startsWith('[LIVE UPDATE]')) return; push(source === 'user' ? 'user' : 'assistant', message, source === 'user' ? 'voice' : 'claude-voice'); },
+      onMessage: ({ message, source }) => { if (!message || message.startsWith('[LIVE UPDATE]')) return; push(source === 'user' ? 'user' : 'assistant', message, source === 'user' ? 'voice' : 'claude-voice'); dockLine(message, source === 'user' ? 'user' : 'agent'); },
       onModeChange: ({ mode }) => vstate(mode === 'speaking' ? 'speaking' : 'listening'),
       onDisconnect: () => { V.conv = null; if (V.on) { vstate('connecting'); setTimeout(() => V.on && !V.conv && voiceStart(true), Math.min(8000, 1500 * ++V.retry)); } },
       onError: (e) => console.warn('voice', e) });
@@ -208,7 +218,7 @@ async function voiceStart(silent) {
     voiceStop();
   }
 }
-function voiceStop() { V.on = false; const c = V.conv; V.conv = null; if (c) { try { c.endSession(); } catch (e) { /* closed */ } } vstate('off'); }
+function voiceStop(byUser) { if (byUser) store('tawq.ops.voice', 'off'); V.on = false; const c = V.conv; V.conv = null; if (c) { try { c.endSession(); } catch (e) { /* closed */ } } vstate('off'); }
 function toVoice(text, important) {
   if (!V.conv) return false;
   try { important ? V.conv.sendUserMessage('[LIVE UPDATE] ' + text) : V.conv.sendContextualUpdate('[LIVE UPDATE] ' + text); return true; } catch (e) { return false; }
@@ -238,8 +248,14 @@ window.addEventListener('DOMContentLoaded', () => {
   $('ag-x').onclick = () => toggle(false);
   $('ag-voice').onclick = () => setVoice(!A.voice);
   setVoice(A.voice);
-  $('ag-mic').onclick = () => (V.on ? voiceStop() : voiceStart(false));
-  $('ag-live').onclick = () => (V.on ? voiceStop() : voiceStart(false));
+  const toggleVoice = () => { if (V.on) voiceStop(true); else { store('tawq.ops.voice', 'on'); voiceStart(false); } };
+  $('ag-mic').onclick = toggleVoice; $('ag-live').onclick = toggleVoice;
+  $('ag-dock-go').onclick = () => { if (!V.on) toggleVoice(); else toggle(true); };
+  $('ag-dock-x').onclick = (e) => { e.stopPropagation(); toggleVoice(); };
+  /* like the reporter app: the voice agent starts with the rescuer's first click anywhere (browsers need one click for the microphone) */
+  const auto = (e) => { if (e.target.closest('#ag-live,#ag-dock,#ag-mic,#app')) return; document.removeEventListener('pointerdown', auto, true);
+    if (store('tawq.ops.voice') !== 'off' && !V.on && !$('portal').hidden) voiceStart(false); };
+  document.addEventListener('pointerdown', auto, true);
   vstate('off');
   $('ag-form').onsubmit = (e) => { e.preventDefault(); const v = $('ag-in').value; $('ag-in').value = ''; ask(v); };
   $('ag-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (!b) return;
