@@ -29,6 +29,12 @@ function setLang(code) {
   const ph = $('phone'); ph.lang = code; ph.dir = L0.dir;
   render();
 }
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+function toggleTheme() {
+  const next = isDark() ? 'light' : 'dark';
+  if (window.TAWQ_PORTAL_UI) window.TAWQ_PORTAL_UI.setTheme(next); else { document.documentElement.dataset.theme = next; try { localStorage.setItem('tawq.theme', next); } catch (e) { /* ignore */ } }
+  render();
+}
 const head = (title, back, step, backLabel) => `<header class="navbar"><button class="nb-back" data-go="${back}" type="button">${svg(IC.back, 24)}<span>${esc(backLabel || t('back'))}</span></button><h1 class="nb-title">${esc(title)}</h1><span class="nb-trail"></span></header>${step ? `<div class="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${step}"><i style="width:${step * 25}%"></i></div>` : ''}`;
 const nav = (cur) => `<nav class="tabbar" aria-label="App">${[['home', IC.home, 'navHome'], ['voice', IC.wave, 'navTalk'], ['mine', IC.list, 'navMine']].map(([k, ic, l]) => `<button type="button" data-go="${k}" ${cur === k ? 'aria-current="page"' : ''}>${svg(ic, 26)}<span>${esc(t(l))}</span></button>`).join('')}</nav>`;
 const sbar = () => `<div class="sbar" aria-hidden="true"><span class="sb-time" dir="ltr">${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><span class="sb-island"></span><span class="sb-ic">${svg('<path d="M2 20h2v-3H2zM7 20h2v-6H7zM12 20h2v-9h-2zM17 20h2V8h-2z" fill="currentColor" stroke="none"/>', 16)}${svg('<rect x="2" y="7" width="18" height="10" rx="3"/><rect x="4" y="9" width="12" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M22 11v2"/>', 22)}</span></div>`;
@@ -37,7 +43,7 @@ const row = (o) => `<${o.tag || 'button'} ${o.attrs || ''} class="cell ${o.cls |
 /* ---------- screens ---------- */
 function home() {
   const last = R.mine.length ? T.store.get(R.mine[R.mine.length - 1]) : null;
-  return `<div class="r-scroll"><header class="lt"><div><small class="lt-kicker">${esc(t('tag'))}</small><h1>طَوْق</h1></div><label class="langpick">${svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', 18)}<select id="langsel" aria-label="${esc(t('lang'))}">${I.langs.map((l) => `<option value="${l.code}" ${l.code === R.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label></header>
+  return `<div class="r-scroll"><header class="lt"><div><small class="lt-kicker">${esc(t('tag'))}</small><h1>طَوْق</h1></div><div class="hdr-tools"><button type="button" class="roundbtn" id="themebtn" aria-label="${isDark() ? 'Light mode' : 'Dark mode'}">${svg(isDark() ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>', 20)}</button><div class="seg mini" role="group" aria-label="${esc(t('lang'))}"><button type="button" data-lang2="ar" aria-pressed="${R.lang === 'ar'}">ع</button><button type="button" data-lang2="en" aria-pressed="${R.lang === 'en'}">EN</button></div></div></header>
   <div class="r-pad">
     <button type="button" class="sos" data-start="1"><span class="sos-ic">${svg(IC.sos, 30)}</span><span class="ct"><b>${esc(t('reportBtn'))}</b><small>${esc(t('reportS'))}</small></span><span class="cchev">${svg(IC.chev, 18)}</span></button>
     <button type="button" class="tawqcard" data-go="voice"><span class="sorb sm ${V.listen ? 'on' : ''}" aria-hidden="true"><i></i></span><span class="ct"><b>${esc(t('talkT'))}</b><small>${esc(t('talkS'))}</small></span><span class="tc-state">${esc(V.listen ? t('listeningV') : t('tapSpeak'))}</span></button>
@@ -46,6 +52,7 @@ function home() {
       ${row({ tag: 'a', attrs: 'href="tel:911"', icon: IC.phone, bg: '#E5484D', title: '911', sub: t('emerg') })}
       ${row({ tag: 'a', attrs: 'href="tel:994"', icon: IC.phone, bg: '#1d1606', title: '994', sub: 'Border Guard · حرس الحدود' })}
     </div>
+    <div class="group"><label class="cell static"><span class="ci" style="background:#8E8E93">${svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', 18)}</span><span class="ct"><b>${esc(t('lang'))}</b></span><select id="langsel" class="cellsel" aria-label="${esc(t('lang'))}">${I.langs.map((l) => `<option value="${l.code}" ${l.code === R.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label></div>
     <p class="footnote">${esc(t('live'))}</p>
   </div></div>${nav('home')}`;
 }
@@ -526,6 +533,8 @@ document.addEventListener('click', async (e) => {
   if (b.dataset.track) { R.track = b.dataset.track; go('mine'); return; }
   if (b.dataset.untrack) { R.track = null; render(); return; }
   if (b.id === 'orb') { orbClick(); return; }
+  if (b.id === 'themebtn') { toggleTheme(); return; }
+  if (b.dataset.lang2) { setLang(b.dataset.lang2); return; }
   if (b.id === 'siri-orb') { if (V.listen || V.mode !== 'idle') go('voice'); else armListen(true); return; }
   if (b.id === 'callfill') { fillFromCall(); return; }
   if (b.id === 'vend' || b.id === 'vpmic') { if (V.listen) muteListen(); else armListen(true); return; }

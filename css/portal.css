@@ -237,3 +237,21 @@ svg{flex:none}
 .toast{position:fixed;z-index:3000;left:50%;bottom:24px;transform:translateX(-50%) translateY(calc(100% + 40px));background:var(--yellow);color:var(--abyss);font-weight:600;padding:12px 18px;border-radius:12px;transition:transform .3s;max-width:92vw;box-shadow:0 10px 30px #0008}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .toast[data-kind=info]{background:var(--surf)}
+
+/* simplified planner / conditions */
+.plan-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.plan-key div{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.plan-key small{display:block;font-size:11px;color:var(--mut);letter-spacing:.04em}
+.plan-key b{display:block;font-size:22px;line-height:1.2;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan-key .hi{border-color:var(--yellow)}.plan-key .hi b{color:var(--yellow)}
+.more{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.more summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--surf);list-style:none;display:flex;align-items:center;gap:6px;min-height:28px}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
+.more[open] summary::before{transform:rotate(45deg)}
+.plan-in .wide2{grid-column:1/-1;margin-top:2px;border-top:0;padding-top:0}
+.plan-in .wide2 .plan-in{margin-top:6px}
+.cond-grid+.fine{margin-top:8px}
+.langseg button{min-width:38px;font-size:13px}
+.icon-btn svg{fill:none}
+[dir=rtl] .side nav a[aria-current=page]{box-shadow:inset -3px 0 0 var(--yellow)}
