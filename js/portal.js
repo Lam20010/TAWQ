@@ -646,7 +646,7 @@ function renderDetLog() {
   $('det-log').innerHTML = items.slice(0, 40).map(({ r, e }) => `<div class="row"><time>T+${T.fmtDur(e.t)}</time><span class="tag ${e.fp ? 'f' : e.cls === 'swimmer' ? 't' : 'o'}">${esc(e.cls)} ${e.conf.toFixed(2)}</span><span class="mono">${esc(e.drone)}</span><span>${e.fp ? 'rejected — below threshold' : e.cls === 'swimmer' ? (e.conf >= r.sim.p.thr ? 'swimmer candidate' : 'weak swimmer signal') : 'reference object'} · ${esc(r.id)}</span></div>`).join('') || '<p class="muted">No detections yet. Detections from the drones’ cameras appear here.</p>';
 }
 
-T.portal = { simCtl: (r, op, val) => simCtl(r, op, val), get sel() { return P.sel; } };
+T.portal = { simCtl: (r, op, val) => simCtl(r, op, val), select: (id) => select(id), get sel() { return P.sel; } };
 window.addEventListener('DOMContentLoaded', () => {
   initMap();
   $('chips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; P.filter = b.dataset.k; renderAll(P.list); });

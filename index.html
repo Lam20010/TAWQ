@@ -196,11 +196,12 @@
   </div>
 
   <!-- OPS ASSISTANT (reads the dashboard, posts updates, answers rescuers) -->
-  <button type="button" class="ag-fab" id="ag-fab" aria-expanded="false" aria-controls="ag-panel"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg><span>Ops assistant</span><b id="ag-badge" hidden>0</b></button>
+  <button type="button" class="ag-fab" id="ag-fab" aria-expanded="false" aria-controls="ag-panel"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg><span>Ops assistant</span><b id="ag-badge" hidden>0</b><em class="ag-dot" aria-hidden="true"></em></button>
   <aside class="ag-panel" id="ag-panel" hidden aria-label="Tawq ops assistant">
     <header><div><b>Tawq Ops</b><small>Reads every report and drone for you</small></div>
       <button type="button" class="ag-ic" id="ag-voice" aria-pressed="false" title="Read updates aloud" aria-label="Read updates aloud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
       <button type="button" class="ag-ic" id="ag-x" aria-label="Close assistant"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <button type="button" class="ag-live" id="ag-live" aria-pressed="false"><i></i><span>Voice off</span><small>Hands-free: talk any time, on any page</small></button>
     <div class="ag-log" id="ag-log" aria-live="polite"></div>
     <div class="ag-typing" id="ag-typing" hidden><i></i><i></i><i></i></div>
     <div class="ag-chips" id="ag-chips"><button type="button" data-q="brief">Brief me</button><button type="button" data-q="drones">Drones now</button><button type="button" data-q="crit">Most urgent</button><button type="button" data-q="found">Anyone found?</button></div>
