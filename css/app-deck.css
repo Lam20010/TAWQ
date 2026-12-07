@@ -1,0 +1,144 @@
+/* Reporter app (phone) in the same "Operations Deck" look as the rescue portal:
+   navy ink on chart paper, white cards with navy corner brackets, yellow life-ring actions with a hard
+   navy offset shadow, condensed display titles. Light mode only: dark mode keeps app.css (black + yellow).
+   Loaded after app.css. Fonts come from portal-deck.css. */
+html:not([data-theme=dark]) .app-stage{background-color:#0B3075;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px}
+html:not([data-theme=dark]) .back-portal{color:#0B3075;background:#F8DE3C;border:1.5px solid #FEFEFE;border-radius:6px;font-weight:700;font-family:"Fira Sans",sans-serif}
+html:not([data-theme=dark]) .phone{
+  --ink:#0B3075; --label2:#34467a; --label3:#8DA2C6; --sep:#E3EAF5; --bg:#F3F7FD; --cell:#FEFEFE; --fill:#EEF2F9;
+  --tint:#105EDD; --yellow:#F8DE3C; --red:#C8472C; --y1:#F8DE3C; --y2:#F8DE3C; --y3:#FFFBE0; --yd:#0B3075;
+  border-color:#061a44; outline-color:#F8DE3C;
+  background-color:var(--bg);background-image:linear-gradient(rgba(16,94,221,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(16,94,221,.04) 1px,transparent 1px);background-size:24px 24px;
+  font-family:"Fira Sans","Baloo Bhaijaan 2","IBM Plex Sans Arabic","Noto Sans Devanagari","Noto Sans Bengali",system-ui,sans-serif;letter-spacing:0
+}
+html:not([data-theme=dark]) .phone[lang=ar],html:not([data-theme=dark]) .phone[lang=ur]{font-family:"Baloo Bhaijaan 2","IBM Plex Sans Arabic","Fira Sans",sans-serif}
+html:not([data-theme=dark]) .phone .mono{font-family:"Fira Code","IBM Plex Mono",monospace}
+html:not([data-theme=dark]) .phone :focus-visible{outline-color:#105EDD}
+html:not([data-theme=dark]) .phone .sbar{color:#0B3075}
+
+/* titles */
+html:not([data-theme=dark]) .phone .lt h1{font:700 36px/1.05 "Barlow Condensed","Baloo Bhaijaan 2",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#0B3075;display:flex;align-items:center;gap:10px}
+html:not([data-theme=dark]) .phone[lang=ar] .lt h1,html:not([data-theme=dark]) .phone[lang=ur] .lt h1{font-family:"Baloo Bhaijaan 2",sans-serif;letter-spacing:0}
+html:not([data-theme=dark]) .phone .lt-kicker{color:#34467a;font-weight:700;letter-spacing:.06em}
+html:not([data-theme=dark]) .phone .home-logo{width:42px;height:42px;flex:none;filter:drop-shadow(2px 2px 0 rgba(11,48,117,.25))}
+html:not([data-theme=dark]) .phone .hazard-s{height:7px;margin:0 16px 4px;border-radius:4px;background:repeating-linear-gradient(115deg,#412A1E 0 5px,#C8A27A 5px 8px)}
+html:not([data-theme=dark]) .phone .navbar{background:rgba(254,254,254,.94);border-bottom:1px solid #C9D6EC}
+html:not([data-theme=dark]) .phone .nb-title{font-weight:700;color:#0B3075}
+html:not([data-theme=dark]) .phone .stepbar{background:#E3EAF5}
+html:not([data-theme=dark]) .phone .stepbar i{background:#0B3075}
+html:not([data-theme=dark]) .phone .sec-h{font-size:12.5px;font-weight:700;letter-spacing:.08em;color:#34467a}
+html:not([data-theme=dark]) .phone .langpick{background:#FEFEFE;border:1.5px solid #B8C7E0;border-radius:6px;color:#0B3075}
+html:not([data-theme=dark]) .phone .langpick select{color:#0B3075}
+html:not([data-theme=dark]) .phone .roundbtn{background:#FEFEFE;border:1.5px solid #B8C7E0;border-radius:6px;color:#0B3075}
+
+/* chart cards: white, thin border, navy corner brackets */
+html:not([data-theme=dark]) .phone .group,html:not([data-theme=dark]) .phone .glass,html:not([data-theme=dark]) .phone .tawqcard,html:not([data-theme=dark]) .phone .siri-reply{
+  position:relative;background:#FEFEFE;border:1px solid #C9D6EC;border-radius:4px;overflow:visible;box-shadow:inset 0 0 0 3px #FEFEFE,inset 0 0 0 4px #EEF2F9}
+html:not([data-theme=dark]) .phone .group::after,html:not([data-theme=dark]) .phone .glass::after,html:not([data-theme=dark]) .phone .tawqcard::after,html:not([data-theme=dark]) .phone .siri-reply::after{
+  content:"";position:absolute;inset:-1px;pointer-events:none;
+  background:linear-gradient(#0B3075,#0B3075) left top/11px 2px,linear-gradient(#0B3075,#0B3075) left top/2px 11px,linear-gradient(#0B3075,#0B3075) right top/11px 2px,linear-gradient(#0B3075,#0B3075) right top/2px 11px,
+  linear-gradient(#0B3075,#0B3075) left bottom/11px 2px,linear-gradient(#0B3075,#0B3075) left bottom/2px 11px,linear-gradient(#0B3075,#0B3075) right bottom/11px 2px,linear-gradient(#0B3075,#0B3075) right bottom/2px 11px;background-repeat:no-repeat}
+html:not([data-theme=dark]) .phone .group>.cell:first-child{border-radius:4px 4px 0 0}
+html:not([data-theme=dark]) .phone .group>.cell:last-child{border-radius:0 0 4px 4px}
+html:not([data-theme=dark]) .phone .cell{background:transparent}
+html:not([data-theme=dark]) .phone .ct b{color:#0B3075;font-weight:500}
+html:not([data-theme=dark]) .phone .ci{border-radius:6px;box-shadow:inset 0 0 0 1.5px rgba(11,48,117,.25)}
+html:not([data-theme=dark]) .phone button.cell:active,html:not([data-theme=dark]) .phone a.cell:active{background:#EEF4FD}
+html:not([data-theme=dark]) .phone .cell[aria-pressed=true]{background:#EEF4FD;box-shadow:inset 4px 0 0 #0B3075}
+html:not([data-theme=dark]) .phone[dir=rtl] .cell[aria-pressed=true]{box-shadow:inset -4px 0 0 #0B3075}
+html:not([data-theme=dark]) .phone .ccheck{color:#0B3075}
+html:not([data-theme=dark]) .phone .warnnote{background:#FFFBE0;color:#0B3075;border:1.5px solid #0B3075;border-radius:6px}
+
+/* home: report button = yellow life-ring action, Tawq card = chart card */
+html:not([data-theme=dark]) .phone .sos{background:#F8DE3C;border:1.5px solid #0B3075;border-radius:8px;box-shadow:4px 4px 0 #0B3075;color:#0B3075}
+html:not([data-theme=dark]) .phone .sos:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #0B3075}
+html:not([data-theme=dark]) .phone .sos-ic{background:#0B3075;color:#F8DE3C;border-radius:8px}
+html:not([data-theme=dark]) .phone .sos .ct b{font:700 25px/1.1 "Barlow Condensed","Baloo Bhaijaan 2",sans-serif;letter-spacing:.03em;text-transform:uppercase}
+html:not([data-theme=dark]) .phone[lang=ar] .sos .ct b{font:700 21px/1.25 "Baloo Bhaijaan 2",sans-serif;text-transform:none}
+html:not([data-theme=dark]) .phone .sos .ct small{color:#0B3075;font-weight:600}
+html:not([data-theme=dark]) .phone .sos .cchev{color:#0B3075}
+html:not([data-theme=dark]) .phone .tawqcard{color:#0B3075}
+html:not([data-theme=dark]) .phone .tawqcard .ct b{color:#0B3075}
+html:not([data-theme=dark]) .phone .tawqcard .ct small{color:#34467a}
+html:not([data-theme=dark]) .phone .tc-state{color:#105EDD}
+
+/* buttons */
+html:not([data-theme=dark]) .phone .pbtn{background:#0B3075;color:#FEFEFE;border-radius:8px;font-weight:700}
+html:not([data-theme=dark]) .phone .pbtn:disabled{background:#EEF2F9;color:#8DA2C6;border:1.5px solid #C6D3EA}
+html:not([data-theme=dark]) .phone .pbtn.sosbtn,html:not([data-theme=dark]) .phone .pbtn.light{background:#F8DE3C;color:#0B3075;border:1.5px solid #0B3075;box-shadow:4px 4px 0 #0B3075}
+html:not([data-theme=dark]) .phone .pbtn.sosbtn:active,html:not([data-theme=dark]) .phone .pbtn.light:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #0B3075;opacity:1}
+html:not([data-theme=dark]) .phone .pbtn.sosbtn:disabled,html:not([data-theme=dark]) .phone .pbtn.light:disabled{background:#EEF2F9;color:#8DA2C6;border-color:#C6D3EA;box-shadow:none}
+html:not([data-theme=dark]) .phone .rbtn{background:#FEFEFE;border:1.5px solid #B8C7E0;border-radius:6px;color:#0B3075}
+html:not([data-theme=dark]) .phone .rbtn.yellow{background:#F8DE3C;border-color:#0B3075;box-shadow:3px 3px 0 #0B3075}
+html:not([data-theme=dark]) .phone .rbtn.dark{background:#0B3075;border-color:#0B3075;color:#fff}
+html:not([data-theme=dark]) .phone .linkb{color:#105EDD;font-weight:600}
+html:not([data-theme=dark]) .phone .gbtn{background:#FEFEFE;border:1.5px solid #B8C7E0;border-radius:6px;color:#0B3075}
+html:not([data-theme=dark]) .phone .bottombar{background:linear-gradient(rgba(243,247,253,0),#F3F7FD 30%)}
+html:not([data-theme=dark]) .phone .seg{background:#FEFEFE;border:1.5px solid #B8C7E0;border-radius:6px}
+html:not([data-theme=dark]) .phone .seg button{border-radius:4px;color:#0B3075}
+html:not([data-theme=dark]) .phone .seg button[aria-pressed=true]{background:#0B3075;color:#fff;box-shadow:none}
+html:not([data-theme=dark]) .phone .chips button{background:#FEFEFE;color:#0B3075;box-shadow:0 0 0 1px #C6D3EA;font-weight:600}
+html:not([data-theme=dark]) .phone .chips button[aria-pressed=true]{background:#0B3075;color:#fff}
+html:not([data-theme=dark]) .phone .stepper{background:#FEFEFE;border:1.5px solid #B8C7E0;border-radius:6px}
+html:not([data-theme=dark]) .phone .stepper button{color:#0B3075}
+html:not([data-theme=dark]) .phone .mic{background:#FEFEFE;border:1.5px solid #B8C7E0;color:#0B3075}
+html:not([data-theme=dark]) .phone .mic.on{background:#C8472C;border-color:#C8472C;color:#fff}
+
+/* tab bar */
+html:not([data-theme=dark]) .phone .tabbar{background:rgba(254,254,254,.96);border-top:1px solid #C9D6EC}
+html:not([data-theme=dark]) .phone .tabbar button{color:#34467a;font-weight:600}
+html:not([data-theme=dark]) .phone .tabbar button[aria-current=page]{color:#0B3075;font-weight:800}
+html:not([data-theme=dark]) .phone .tabbar button[aria-current=page] svg{background:#F8DE3C;border-radius:6px;box-shadow:0 0 0 1.5px #0B3075}
+
+/* Tawq voice screen */
+html:not([data-theme=dark]) .phone .siri-screen{background:radial-gradient(110% 55% at 50% 16%,#FFF6C4 0%,#F3F7FD 55%);color:#0B3075}
+html:not([data-theme=dark]) .phone .navbar.dark,html:not([data-theme=dark]) .phone .siri-live{color:#0B3075}
+html:not([data-theme=dark]) .phone .navbar.dark small,html:not([data-theme=dark]) .phone .siri-st,html:not([data-theme=dark]) .phone .glass .gh,html:not([data-theme=dark]) .phone .vhist summary,html:not([data-theme=dark]) .phone .bub.sys,html:not([data-theme=dark]) .phone .fk{color:#34467a}
+html:not([data-theme=dark]) .phone .glass .gh{font-weight:700;letter-spacing:.08em}
+html:not([data-theme=dark]) .phone .glassbtn{background:#FEFEFE;border:1.5px solid #B8C7E0;color:#0B3075;box-shadow:none}
+html:not([data-theme=dark]) .phone .glassbtn.off{background:#F8DE3C;border-color:#0B3075}
+html:not([data-theme=dark]) .phone .fdot{border-color:#B8C7E0}
+html:not([data-theme=dark]) .phone .fi.ok .fdot{background:#0B3075;border-color:#0B3075;color:#F8DE3C}
+html:not([data-theme=dark]) .phone .bub.a{background:#FEFEFE;border:1px solid #C9D6EC;color:#0B3075}
+html:not([data-theme=dark]) .phone .bub.u{background:#0B3075;color:#fff}
+html:not([data-theme=dark]) .phone .typeto{background:#FEFEFE;border:1.5px solid #0B3075;box-shadow:3px 3px 0 #0B3075}
+html:not([data-theme=dark]) .phone .typeto input{color:#0B3075}
+html:not([data-theme=dark]) .phone .typeto input::placeholder{color:#8DA2C6}
+html:not([data-theme=dark]) .phone .sendb{background:#F8DE3C;color:#0B3075;box-shadow:0 0 0 1.5px #0B3075}
+html:not([data-theme=dark]) .phone .callcard{background:#FFFBE0;border:1.5px solid #0B3075;border-radius:6px;color:#0B3075}
+html:not([data-theme=dark]) .phone .callcard p,html:not([data-theme=dark]) .phone .callcard .muted{color:#34467a}
+html:not([data-theme=dark]) .phone .snip,html:not([data-theme=dark]) .phone .orb-hint{background:rgba(254,254,254,.96);border:1px solid #C9D6EC;color:#0B3075}
+html:not([data-theme=dark]) .phone .snip small{color:#34467a}
+
+/* map screen */
+html:not([data-theme=dark]) .phone .wsearch input,html:not([data-theme=dark]) .phone .myloc,html:not([data-theme=dark]) .phone .wres{background:#FEFEFE;border:1.5px solid #0B3075;border-radius:6px;color:#0B3075}
+html:not([data-theme=dark]) .phone .myloc{color:#0B3075;font-weight:700}
+html:not([data-theme=dark]) .phone .wpin::before,html:not([data-theme=dark]) .phone .pin-ico{background:#F8DE3C;border-color:#0B3075}
+html:not([data-theme=dark]) .phone .sheet{background:rgba(254,254,254,.97);border-top:1.5px solid #0B3075;border-radius:10px 10px 0 0}
+html:not([data-theme=dark]) .phone .grabber{background:#B8C7E0}
+html:not([data-theme=dark]) .phone .minimap{border-radius:4px;border:1px solid #C9D6EC}
+
+/* tracking: live card = navy deck panel with yellow accents */
+html:not([data-theme=dark]) .phone .livecard{background:#0B3075;color:#FEFEFE;border-radius:6px;border:1.5px solid #0B3075;box-shadow:4px 4px 0 #F8DE3C}
+html:not([data-theme=dark]) .phone .la-top small,html:not([data-theme=dark]) .phone .la-row small{color:#9CCBF7}
+html:not([data-theme=dark]) .phone .la-row b{font:700 34px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
+html:not([data-theme=dark]) .phone .la-ic{background:#F8DE3C;color:#0B3075;border-radius:6px}
+html:not([data-theme=dark]) .phone .la-bar{background:rgba(255,255,255,.18)}
+html:not([data-theme=dark]) .phone .la-bar i{background:#F8DE3C}
+html:not([data-theme=dark]) .phone .livecard .warn{background:#F8DE3C;color:#0B3075;border-radius:6px}
+html:not([data-theme=dark]) .phone .livecard .good{background:#DDF3E6;color:#14613C;border-radius:6px}
+html:not([data-theme=dark]) .phone .stpill{background:#EEF2F9;color:#34467a;border:1px solid #C9D6EC}
+html:not([data-theme=dark]) .phone .stpill.hot{background:#FDF1B0;color:#5C4A00;border-color:rgba(11,48,117,.15)}
+html:not([data-theme=dark]) .phone .stpill.ok{background:#DDF3E6;color:#14613C;border-color:rgba(20,97,60,.3)}
+html:not([data-theme=dark]) .phone .steps li::before{background:#E3EAF5}
+html:not([data-theme=dark]) .phone .steps .d{border-color:#B8C7E0}
+html:not([data-theme=dark]) .phone .steps li.done .d{background:#0B3075;border-color:#0B3075}
+html:not([data-theme=dark]) .phone .steps li.done::before{background:#0B3075}
+html:not([data-theme=dark]) .phone .steps li.now .d{border:4px solid #0B3075;background:#F8DE3C;box-shadow:0 0 0 5px rgba(248,222,60,.35)}
+html:not([data-theme=dark]) .phone .steps li.done,html:not([data-theme=dark]) .phone .steps li.now{color:#0B3075}
+html:not([data-theme=dark]) .phone .cm{background:#FEFEFE;border:1px solid #C9D6EC;color:#0B3075}
+html:not([data-theme=dark]) .phone .cm.reporter{background:#0B3075;border-color:#0B3075;color:#fff}
+html:not([data-theme=dark]) .phone .cm.system{background:#DDF3E6;border-color:transparent;color:#14613C}
+html:not([data-theme=dark]) .phone .imsg{border:1.5px solid #B8C7E0;border-radius:6px}
+html:not([data-theme=dark]) .phone .imsg .sendb{background:#F8DE3C;color:#0B3075}
+html:not([data-theme=dark]) .phone .empty-ic{background:#FEFEFE;border:1px solid #C9D6EC;color:#0B3075}
