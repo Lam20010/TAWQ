@@ -79,3 +79,8 @@
 @media (max-width:760px){.ag-dock{flex:1 1 100%;order:3}}
 @media (prefers-reduced-motion:reduce){.ag-orb{animation:none!important}}
 
+.ag-confirm{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(4,12,28,.5);padding:20px}
+.ag-cbox{width:min(400px,100%);background:#fff;color:#0b1f3a;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 60px rgba(2,10,28,.4)}
+.ag-cbox b{font-size:17px}.ag-cbox p{margin:0;color:#46566e;font-size:14px;line-height:1.5}
+.ag-cbox div{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+html[data-theme=dark] .ag-cbox{background:#0d213f;color:#e6edf6}html[data-theme=dark] .ag-cbox p{color:#94a3b8}

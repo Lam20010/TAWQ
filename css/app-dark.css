@@ -1,0 +1,55 @@
+/* Reporter app · dark mode in the same navy blues as the rest of TAWQ (replaces the old warm black palette).
+   Loaded last. Light mode is untouched except the secondary call button. */
+html[data-theme=dark] #app .phone{
+  --ink:#e6eefa;--label2:rgba(214,228,247,.68);--label3:rgba(214,228,247,.38);--sep:rgba(124,184,255,.14);--sep2:rgba(124,184,255,.14);
+  --bg:#071a33;--cell:#0f2a4d;--fill:rgba(124,184,255,.12);--tint:#7cb8ff;--cta:#1e6be6;--cta2:#4fa3f7;
+  background:var(--bg)!important;color:var(--ink);border-color:#02101f}
+html[data-theme=dark] .app-stage{background:radial-gradient(120% 80% at 50% 0%,#0b2547,#04101f 70%)!important}
+html[data-theme=dark] #app .phone.darkscr{background:var(--bg)!important}
+html[data-theme=dark] #app .phone .navbar.dark{color:var(--ink)!important}
+html[data-theme=dark] #app .phone .navbar.dark small{color:var(--label2)!important}
+html[data-theme=dark] #app .phone .agbar{background:rgba(15,42,77,.94)!important;border:1px solid rgba(124,184,255,.16)}
+html[data-theme=dark] #app .phone .ph-sheet{background:#0f2a4d!important}
+html[data-theme=dark] #app .phone .ph-k{background:#163a66!important;color:#fff!important}
+
+/* the call card: two buttons, one filled and one outlined, never dark text on blue */
+#app .phone .rbtn.dark{background:transparent!important;color:#1e6be6!important;border:1.5px solid #1e6be6!important;box-shadow:none!important}
+html[data-theme=dark] #app .phone .rbtn.dark{color:#cfe6ff!important;border-color:#4fa3f7!important}
+#app .phone .rbtn.yellow,#app .phone .pbtn:not(:disabled):not(.ghost){color:#fff!important}
+
+/* screens that were forced light */
+html[data-theme=dark] #app .phone .siri-screen{background:radial-gradient(120% 60% at 50% 18%,#123a6b 0%,#0b2547 45%,#071a33 80%)!important;color:var(--ink)!important}
+html[data-theme=dark] #app .phone .siri-screen .card,html[data-theme=dark] #app .phone .siri-screen .callcard{background:var(--cell)!important;border:1px solid rgba(124,184,255,.14)!important}
+html[data-theme=dark] #app .phone .siri-screen .siri-top,html[data-theme=dark] #app .phone .siri-screen header{color:var(--ink)!important}
+html[data-theme=dark] #app .phone .siri-screen .vlabel,html[data-theme=dark] #app .phone .siri-screen small,html[data-theme=dark] #app .phone .siri-screen p{color:var(--label2)!important}
+html[data-theme=dark] #app .phone .siri-screen .callcard .lbl,html[data-theme=dark] #app .phone .siri-screen .callcard h3{color:var(--ink)!important}
+html[data-theme=dark] #app .phone .siri-screen input,html[data-theme=dark] #app .phone .siri-screen .composer,html[data-theme=dark] #app .phone .siri-screen form{border-color:rgba(124,184,255,.2)!important}
+html[data-theme=dark] #app .phone .ios-ask{background:var(--bg)!important;color:var(--ink)}
+html[data-theme=dark] #app .phone .ph-cell{background:var(--cell)!important;color:var(--ink)}
+html[data-theme=dark] #app .phone .seg{background:rgba(124,184,255,.12)!important}
+html[data-theme=dark] #app .phone .seg button{color:var(--label2)}
+html[data-theme=dark] #app .phone .seg button[aria-pressed=true],html[data-theme=dark] #app .phone .seg button.on{background:#1e6be6!important;color:#fff!important}
+html[data-theme=dark] #app .phone .maplibregl-ctrl-scale,html[data-theme=dark] #app .phone .maplibregl-ctrl-attrib{background:rgba(7,26,51,.75)!important;color:#cfe0f5}
+
+/* ---------- on a real phone or tablet the app fills the screen: no phone frame, no fake status bar ---------- */
+@media (max-width:600px), (pointer:coarse) and (max-width:1100px), (display-mode:standalone){
+  .app-stage{padding:0!important;min-height:100dvh;background:var(--bg,#F2F2F7)!important}
+  html[data-theme=dark] .app-stage{background:#071a33!important}
+  .back-portal{display:none!important}
+  #app .phone{max-width:none!important;width:100%!important;margin:0!important;border:0!important;outline:0!important;border-radius:0!important;
+    height:100dvh!important;min-height:0!important;box-shadow:none!important;padding-top:env(safe-area-inset-top)}
+  #app .phone .sbar{display:none!important}
+}
+html[data-theme=dark] #app .phone ::placeholder{color:var(--label2)!important;opacity:1}
+html[data-theme=dark] #app .phone input,html[data-theme=dark] #app .phone textarea{color:var(--ink)}
+html[data-theme=dark] #app .phone .tabbar [aria-current],html[data-theme=dark] #app .phone .tabbar .on,html[data-theme=dark] #app .phone .tabbar [aria-selected=true]{color:#7cb8ff!important}
+html[data-theme=dark] #app .phone .tabbar [aria-current] svg,html[data-theme=dark] #app .phone .tabbar .on svg,html[data-theme=dark] #app .phone .tabbar [aria-selected=true] svg{color:#7cb8ff!important;stroke:currentColor}
+
+/* light mode: replace the last warm (gold/brown) accents on the voice screen with blue-greys */
+html:not([data-theme=dark]) #app .phone .callcard p{color:#4b5d78!important}
+html:not([data-theme=dark]) #app .phone .glass{border-color:#d6e2f1!important}
+html:not([data-theme=dark]) #app .phone .gh,html:not([data-theme=dark]) #app .phone .vhist summary,html:not([data-theme=dark]) #app .phone .bub.sys{color:#4b5d78!important}
+html:not([data-theme=dark]) #app .phone .fk{color:#5d7aa0!important}
+html:not([data-theme=dark]) #app .phone .fdot{border-color:#c7d3e3!important}
+html:not([data-theme=dark]) #app .phone .pbtn.light{color:#4b5d78!important}
+html:not([data-theme=dark]) #app .phone ::placeholder{color:#6b7f9c!important;opacity:1}

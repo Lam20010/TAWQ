@@ -117,3 +117,55 @@
   .f-top{position:relative;top:auto;left:auto;right:auto;order:0;flex-wrap:wrap}
   .f-left,.f-right{position:static;width:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));overflow:visible;order:3}
   .f-ctl{position:relative;left:auto;right:auto;bottom:auto;order:2}.f-wps{display:none}.f-tools{top:12px}.fly-hud-t{top:12px}.fly-help{top:56px}.fly-key{top:56px}}
+/* real model picture-in-picture (latest YOLO frame from the drone scan) */
+.f-right{justify-content:flex-start}
+.f-right .fly-real{flex:0 1 auto;min-height:0;overflow:auto;padding:12px}
+.f-right .f-navp{display:none}
+.f-right .p:last-child{margin-top:auto}
+.fly-real img{display:block;width:100%;border-radius:10px;border:1px solid var(--ge);background:#0b2539;min-height:60px}
+.fly-real .fr-meta{margin:6px 0 0;font:500 12px "IBM Plex Mono",monospace;color:var(--fm)}
+.fly-real .btn{margin-top:8px;width:100%}
+.fly-box.real{border-style:dashed}
+.fly-real .fr-up{margin-top:12px;padding-top:12px;border-top:1px solid var(--gline)}
+.fly-real .fr-up b{font-size:13px}
+.fly-real .fr-up input[type=file]{width:100%;margin-top:6px;font-size:12px;color:var(--fm)}
+.fly-real .fr-err{margin:6px 0 0;font-size:12px;color:#f08a84}
+.fly-real .fr-pins{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.fly-real .fr-pins button{width:100%;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border:1px solid var(--gline);background:transparent;color:var(--fg);font:500 13px var(--body,inherit);cursor:pointer;text-align:start}
+.fly-real .fr-pins button:hover{background:rgba(150,180,220,.08)}
+.fly-real .fr-pins i{width:10px;height:10px;border-radius:50%;flex:none}
+.fly-real .fr-pins span{margin-inline-start:auto;font-family:"IBM Plex Mono",monospace;color:var(--fm)}
+/* uploaded image: where it was taken */
+.fly-real .fr-loc{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px;padding:10px;border-radius:10px;background:rgba(11,107,203,.06);border:1px solid rgba(11,107,203,.15)}
+.fly-real .fr-loc>label{font-weight:600;font-size:12.5px}
+.fly-real .fr-row{display:flex;gap:6px;align-items:center}
+.fly-real .fr-row input[type=text]{flex:1;min-width:0;height:34px;border:1px solid #d5dde2;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;background:#fff;color:#0b1f3a}
+.fly-real .fr-row .btn{height:34px;padding:0 10px;font-size:12px;white-space:nowrap}
+.fly-real .fr-row .btn[aria-pressed=true]{background:#0b6bcb;color:#fff;border-color:#0b6bcb}
+.fly-real .fr-two label{display:flex;align-items:center;gap:5px;font-size:12px;color:#4c5b66}
+.fly-real .fr-two input{width:62px;height:30px;border:1px solid #d5dde2;border-radius:8px;padding:0 6px;font:inherit;font-size:13px;background:#fff;color:#0b1f3a}
+.fly-real .fr-chk{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#0b1f3a;cursor:pointer}
+.fly-real .fr-chk input{accent-color:#0b6bcb}
+.fly-real .fr-row .btn{flex:none;width:auto;min-width:0}
+.fly-real .fr-row input[type=text]{min-width:110px}
+.fly-real .fr-loc .fr-meta{margin:0;font-size:11.5px;line-height:1.45}
+
+/* ---------- dark mode: navy glass, same blues as the rest of the portal ---------- */
+html[data-theme=dark] #portal .fly{--fg:#e6eefa;--fm:#a9c3e4;--fa:#4fa3f7;--fa2:#7cb8ff;
+  --gl:rgba(7,26,51,.80);--gl2:rgba(16,40,74,.88);--ge:rgba(124,184,255,.16);--gline:rgba(124,184,255,.20)}
+html[data-theme=dark] #portal .fx{background:#0b2547;box-shadow:0 20px 50px -24px #000}
+html[data-theme=dark] #portal .fx .p{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 14px 36px -16px rgba(0,0,0,.7)}
+html[data-theme=dark] #portal .f-fleet button[aria-pressed=true]{background:#14335c;box-shadow:0 0 0 2px rgba(79,163,247,.35)}
+html[data-theme=dark] #portal .f-tile,html[data-theme=dark] #portal .f-tabs button,html[data-theme=dark] #portal .f-btn,html[data-theme=dark] #portal .f-chip,html[data-theme=dark] #portal .f-top select{background:var(--gl2);color:var(--fg);border-color:var(--gline)}
+html[data-theme=dark] #portal .f-tile:hover,html[data-theme=dark] #portal .f-tabs button:hover,html[data-theme=dark] #portal .f-btn:hover{background:#17396a}
+html[data-theme=dark] #portal .f-tile[aria-pressed=true],html[data-theme=dark] #portal .f-tabs button[aria-pressed=true],html[data-theme=dark] #portal .f-btn[aria-pressed=true]{background:linear-gradient(180deg,#3d8fe8,#1e6be6);color:#fff;border-color:#4fa3f7;box-shadow:0 8px 20px -10px #1e6be6}
+html[data-theme=dark] #portal .f-uav .chip{background:#14335c;color:var(--fg)}
+html[data-theme=dark] #portal .f-mm{background:linear-gradient(160deg,#0f2e57,#0b2547)}
+html[data-theme=dark] #portal .fly-key input,html[data-theme=dark] #portal .fly-real .fr-row input[type=text],html[data-theme=dark] #portal .fly-real .fr-two input{background:#0b2547;color:#e6eefa;border-color:rgba(124,184,255,.28)}
+html[data-theme=dark] #portal .fly-real .fr-two label,html[data-theme=dark] #portal .fly-real .fr-chk{color:var(--fm)}
+html[data-theme=dark] #portal .fly-real .fr-chk{color:var(--fg)}
+html[data-theme=dark] #portal .fly-real .fr-loc{background:rgba(79,163,247,.08);border-color:rgba(124,184,255,.2)}
+html[data-theme=dark] #portal .fly-real .fr-up input[type=file]{color:var(--fm)}
+html[data-theme=dark] #portal .fly-real .fr-up input[type=file]::file-selector-button{background:#14335c;color:#e6eefa;border:1px solid rgba(124,184,255,.28);border-radius:8px;padding:6px 10px;margin-inline-end:8px}
+html[data-theme=dark] #portal .fly-real .fr-err{color:#ff8a80}
+html[data-theme=dark] #portal .fly-real .btn:disabled{background:#17345c;color:#7d95b5;border-color:transparent}
