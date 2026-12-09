@@ -1,0 +1,56 @@
+/* TAWQ V4.1 colours on the existing light dashboard (default theme): foam surfaces, Deep Ocean navy sidebar,
+   Rescue Orange for the one main action, Marine Teal for links / selection. Layout comes from portal-deck + portal-pro. */
+:root{
+  --navy:#0b1f3a; --navy2:#071428; --blue:#0b6bcb; --blue2:#0a55a3; --bluebg:#e8f1fd; --bluebd:#b7d3f6; --logoy:#2563eb;
+  --ink:#0b1f3a; --mut:#46566e; --mut2:#64748b; --line:#d6dfeb; --line2:#e6edf6; --soft:#eef3fa; --paper:#f4f7fc; --white:#ffffff;
+  --panel:#ffffff; --panel2:#f8fafd; --deep:#e8f1fd; --steel:#0b1f3a; --teal:#0b6bcb; --surf:#0b6bcb; --mist:#0b1f3a; --abyss:#0b1f3a; --sky:#a3b3c8;
+  --disp:"IBM Plex Sans Arabic","Inter","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans Arabic","Inter","Segoe UI",system-ui,sans-serif;
+  --arab:"IBM Plex Sans Arabic","Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;
+  --sh1:0 1px 2px rgba(11,31,58,.05); --sh2:0 1px 3px rgba(11,31,58,.08),0 1px 2px rgba(11,31,58,.04); --sh3:0 10px 28px -14px rgba(11,31,58,.18),0 2px 6px -2px rgba(11,31,58,.06)
+}
+html,body{background:#f4f7fc}
+::selection{background:rgba(37,99,235,.25)}
+
+/* sidebar: Deep Ocean navy with the lifebuoy mark */
+#portal .side{background:#0b1f3a;border-inline-end:1px solid #071428}
+#portal .logo img{content:url(../assets/tawq-logo-192.png);width:42px;height:42px;border-radius:0;box-shadow:none}
+#portal .logo b{color:#7cc9cf;letter-spacing:.28em;font-size:15px}
+#portal .logo span{color:#f4f7fc;font:700 20px/1.1 var(--arab)}
+#portal .side .unit{color:#a3b3c8;border-color:rgba(255,255,255,.08)}
+#portal .side nav a{color:#c7d3e3;border-radius:10px}
+#portal .side nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+#portal .side nav a[aria-current=page]{background:rgba(255,255,255,.08);color:#fff;box-shadow:inset 3px 0 0 #2563eb}
+[dir=rtl] #portal .side nav a[aria-current=page]{box-shadow:inset -3px 0 0 #2563eb}
+#portal .badge{background:#2563eb;color:#ffffff}
+
+/* top bar and page */
+#portal .top{background:#ffffff;border-bottom:1px solid var(--line2)}
+#portal .search{border-radius:12px}
+#portal .me .av{background:#0b6bcb;color:#fff}
+#portal h1{color:#0b1f3a;font-weight:700;letter-spacing:-.01em}
+
+/* cards */
+#portal .card{background:#fff;border:1px solid #e2e9ec;border-radius:16px;box-shadow:var(--sh3)}
+#portal .card-h h2::before{background:#2563eb}
+
+/* buttons: Rescue Orange = the one main action in each area; quiet white secondary; green for "found"; red outline for "close" */
+#portal .btn,#portal .tbtn{background:#fff;border-color:#d6dfeb;color:#0b1f3a;box-shadow:var(--sh1)}
+#portal .btn:hover,#portal .tbtn:hover{background:#f3f7f8;border-color:#c7d3e3}
+#portal .btn.primary,#portal .btn.warn{background:#2563eb;border-color:#2563eb;color:#ffffff;box-shadow:0 6px 18px -8px rgba(37,99,235,.6)}
+#portal .btn.primary:hover,#portal .btn.warn:hover{background:#4f8ff5;border-color:#4f8ff5}
+#portal .btn.ok{background:#2f9e76;border-color:#2f9e76;color:#fff}
+#portal .btn.ok:hover{background:#27896a}
+#portal .btn.danger{background:#fff;border-color:#f2b8b4;color:#b42318}
+#portal .btn.danger:hover{background:#fef3f2}
+#portal .tbtn[aria-pressed=true],#portal .seg button[aria-pressed=true]{background:#e8f1fd;border-color:#7cc9cf;color:#0a55a3}
+#portal a.link,#portal .link-u{color:#0b6bcb}
+
+/* status words keep their colours */
+#portal .st-pill.confirmed,#portal .st-pill.dispatched{color:#0a55a3;border-color:#b7d3f6;background:#e8f1fd}
+
+/* AI brief */
+#portal .brief{background:#f8fafd;border:1px solid #e2e9ec;border-inline-start:3px solid #2563eb;border-radius:12px;color:#0b1f3a}
+
+/* 3D view glass in the same palette */
+.fly{--fa:#0b6bcb;--fa2:#3b9cff}

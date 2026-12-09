@@ -1,7 +1,7 @@
 /* VOICE: calm, operational. IDEA: a coast-guard ops room over a night chart of Saudi waters.
    PICTURE: the 3D map with drones sweeping a probability field. COLOUR: Aqua Nebula — abyss ground, steel panels, tidepool teal action, summer surf highlight, glacier mist text, one yellow for search & alerts.
    TYPE: IBM Plex Sans Arabic + Plex Mono. LAYOUT: sidebar, KPI row, big map with a right column, working cards below. */
-:root{--abyss:#061826;--deep:#04111c;--panel:#0a2236;--panel2:#0e2b44;--line:#173e5c;--steel:#1C4E75;--teal:#2FA0C6;--surf:#58C9F3;--mist:#BDE5FF;--ink:#e8f5ff;--mut:#8fb3cf;--yellow:#F5C542;--coral:#FF6B6B;--ok:#5fe0b5;color-scheme:dark}
+:root{--abyss:#061826;--deep:#04111c;--panel:#0a2236;--panel2:#0e2b44;--line:#173e5c;--steel:#1C4E75;--teal:#2FA0C6;--surf:#58C9F3;--mist:#BDE5FF;--ink:#e8f5ff;--mut:#8fb3cf;--yellow:#38bdf8;--coral:#FF6B6B;--ok:#5fe0b5;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--abyss);color:var(--ink);font:14px/1.5 "IBM Plex Sans Arabic","Noto Sans Devanagari","Noto Sans Bengali",system-ui,sans-serif;overflow-x:clip}
 [hidden]{display:none!important}
@@ -92,7 +92,7 @@ svg{flex:none}
 .legend span{display:flex;align-items:center;gap:6px}
 .lv{width:10px;height:10px;border-radius:50%;display:inline-block}.lv.critical{background:var(--coral)}.lv.high{background:var(--yellow)}.lv.medium{background:var(--surf)}.lv.low{background:var(--mist)}
 .dr{width:12px;height:12px;display:inline-block;background:var(--surf);clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%)}
-.ar{width:12px;height:12px;display:inline-block;border:2px dashed var(--yellow)}.pr{width:12px;height:12px;display:inline-block;background:linear-gradient(#F5C542,#2FA0C6)}
+.ar{width:12px;height:12px;display:inline-block;border:2px dashed var(--yellow)}.pr{width:12px;height:12px;display:inline-block;background:linear-gradient(#38bdf8,#2FA0C6)}
 .alert-banner{position:absolute;z-index:6;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;width:min(720px,calc(100% - 24px));background:var(--yellow);color:var(--abyss);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px #0009;max-width:calc(100% - 24px);font-weight:600}
 .alert-banner span{flex:1 1 280px}.alert-banner .btn{min-height:34px;background:var(--abyss);color:var(--mist);border-color:var(--abyss)}
 .maplibregl-ctrl-group{background:var(--panel)!important;border:1px solid var(--line)}
@@ -139,7 +139,7 @@ svg{flex:none}
 .st-pill{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 8px;border:1px solid}
 .st-pill.searching{color:var(--ok);border-color:#5fe0b566}.st-pill.found{color:var(--yellow);border-color:#f5c54266}.st-pill.new{color:var(--coral);border-color:#ff6b6b66}.st-pill.confirmed,.st-pill.dispatched{color:var(--surf);border-color:#58c9f366}.st-pill.closed{color:var(--mut);border-color:var(--line)}
 .bar{height:6px;border-radius:3px;background:var(--deep);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--surf))}
-.bar.y i{background:linear-gradient(90deg,#c99a24,var(--yellow))}
+.bar.y i{background:linear-gradient(90deg,#0284c7,var(--yellow))}
 .mrow{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chip{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:12px}
@@ -255,3 +255,25 @@ svg{flex:none}
 .langseg button{min-width:38px;font-size:13px}
 .icon-btn svg{fill:none}
 [dir=rtl] .side nav a[aria-current=page]{box-shadow:inset -3px 0 0 var(--yellow)}
+
+/* reporter updates (leads sent by the person on the shore after the report) */
+.lead-banner{border:1.5px solid var(--yellow);border-radius:12px;background:var(--panel);padding:12px 14px;box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+.lead-banner .lb-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.lead-banner .lb-h i{width:12px;height:12px;border-radius:50%;background:var(--yellow);animation:blink 1.4s infinite}
+.lead-banner .lb-h b{font-size:15px}.lead-banner .lb-h span{color:var(--mut);font-size:13px}
+.lead-banner ul,.leads ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lead-banner li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.lead-banner li.sight{border-color:var(--coral)}
+.lb-tag{flex:none;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:var(--yellow);color:#061826}
+li.sight .lb-tag{background:var(--coral);color:#fff}
+.lb-txt{flex:1 1 260px;font-size:14px}.lb-txt q{font-weight:600}.lb-txt small{display:block;color:var(--mut);font-size:12px}
+.lb-act{display:flex;gap:6px;margin-inline-start:auto}
+.btn.ghost{background:transparent}
+.info-tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:5px;background:var(--yellow);color:#061826}
+.info-tag.sight{background:var(--coral);color:#fff}
+.leads{margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
+.leads-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.leads-h small{color:var(--mut)}
+.leads li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:13.5px;opacity:.75}
+.leads li.unseen{opacity:1;font-weight:600}
+.leads li time{color:var(--mut);font-size:12px}

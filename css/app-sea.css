@@ -1,0 +1,274 @@
+/* TAWQ reporter app — "open sea" skin (light mode).
+   Rescue-portal design system (navy #012C6C, blue #105EDD, life-ring yellow #FAD708, Barlow Condensed + Baloo Bhaijaan 2 + Fira Sans,
+   cards with a hard navy offset shadow) under a bright adventure-at-sea mood: deep sky blue, white cumulus clouds,
+   sun-lit turquoise water, warm wooden pier, a red accent. Plus Tawqi the mascot (js/mascot.js).
+   Loaded after app.css. Dark mode keeps the existing black + yellow look (mascot still shows). */
+
+/* ======================= Tawqi mascot (both themes) ======================= */
+.phone .tq-scene{position:relative;height:178px;border-radius:20px;overflow:hidden;flex:none;
+  background:linear-gradient(180deg,#1F7DE6 0%,#4EA6F2 46%,#A9DBFF 68%,#D9F1FF 72%);
+  border:2px solid #012C6C;box-shadow:4px 4px 0 #012C6C;isolation:isolate}
+.phone .tq-scene::before{content:"";position:absolute;inset:-30% 35% 30% -20%;background:radial-gradient(circle at 55% 30%,rgba(255,255,255,.55),rgba(255,255,255,0) 55%);pointer-events:none}
+.phone .tq-cloud{position:absolute;width:92px;height:30px;border-radius:30px;background:#fff;opacity:.95;
+  box-shadow:22px -12px 0 4px #fff,48px -4px 0 0 #fff;animation:tqDrift 38s linear infinite;z-index:0}
+.phone .tq-cloud.c1{top:26px;left:-120px}
+.phone .tq-cloud.c2{top:58px;left:-120px;transform:scale(.7);opacity:.85;animation-duration:52s;animation-delay:-24s}
+@keyframes tqDrift{to{left:110%}}
+.phone .tq-gull{position:absolute;top:22px;right:22%;width:22px;height:10px;z-index:1;animation:tqGull 6s ease-in-out infinite}
+.phone .tq-gull::before,.phone .tq-gull::after{content:"";position:absolute;top:0;width:11px;height:8px;border-top:2.5px solid #fff;border-radius:50% 50% 0 0}
+.phone .tq-gull::before{left:0;transform:rotate(-12deg)}.phone .tq-gull::after{right:0;transform:rotate(12deg)}
+@keyframes tqGull{50%{transform:translate(-18px,-6px)}}
+.phone .tq-sea{position:absolute;left:0;right:0;bottom:0;height:62px;z-index:1;
+  background:
+    radial-gradient(12px 5px at 20% 40%,rgba(255,255,255,.8),transparent 70%),
+    radial-gradient(16px 5px at 70% 62%,rgba(255,255,255,.7),transparent 70%),
+    radial-gradient(10px 4px at 45% 80%,rgba(255,255,255,.7),transparent 70%),
+    linear-gradient(180deg,#27B5E6 0%,#1592D6 40%,#0E6CC0 100%)}
+.phone .tq-sea::before{content:"";position:absolute;left:-40px;right:-40px;top:-7px;height:14px;
+  background:radial-gradient(circle at 10px 14px,#27B5E6 9px,transparent 10px) 0 0/20px 14px repeat-x;animation:tqSwell 3.2s linear infinite}
+@keyframes tqSwell{to{transform:translateX(20px)}}
+.phone .tq-pier{position:absolute;left:0;right:0;bottom:12px;height:16px;z-index:2;
+  background:repeating-linear-gradient(90deg,#C08A52 0 34px,#9A6634 34px 36px),#C08A52;border-top:2.5px solid #012C6C;border-bottom:2.5px solid #012C6C;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.25)}
+.phone .tq-pier::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:repeating-linear-gradient(90deg,transparent 0 44px,#7A4E2A 44px 52px)}
+.phone .tq-walker{position:absolute;bottom:20px;left:calc(50% - 54px);width:108px;z-index:3}
+.phone .tq-face{transform-origin:50% 100%}
+.phone .tq-svg{display:block;width:100%;height:auto;overflow:visible}
+.phone .tq-say{position:absolute;z-index:4;top:12px;inset-inline-end:12px;max-width:58%;margin:0;padding:8px 12px;border-radius:14px;background:#fff;color:#012C6C;
+  border:2px solid #012C6C;box-shadow:3px 3px 0 #012C6C;font-size:14px;line-height:1.35;font-weight:600;animation:tqPop .5s cubic-bezier(.2,1.6,.5,1) both}
+.phone .tq-say b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#105EDD}
+.phone[lang=ar] .tq-say b{letter-spacing:0}
+@keyframes tqPop{from{opacity:0;transform:scale(.6) translateY(8px)}}
+
+/* walking: the whole character strolls along the pier and turns at each end */
+.phone .tq-scene.walking .tq-walker{animation:tqStroll 16s linear infinite}
+.phone .tq-scene.walking .tq-face{animation:tqTurn 16s steps(1) infinite}
+.phone .tq-scene.walking .tq-rig{animation:tqWaddle .56s ease-in-out infinite alternate;transform-origin:60px 124px}
+.phone .tq-scene.walking .tq-footL{animation:tqStepL .56s ease-in-out infinite alternate}
+.phone .tq-scene.walking .tq-footR{animation:tqStepR .56s ease-in-out infinite alternate}
+.phone .tq-scene.walking .tq-shadow{animation:tqShadow .56s ease-in-out infinite alternate;transform-origin:60px 126px}
+.phone .tq-scene.walking .tq-say{inset-inline-end:auto;inset-inline-start:12px}
+@keyframes tqStroll{0%{left:4%}46%{left:calc(96% - 108px)}50%{left:calc(96% - 108px)}96%{left:4%}100%{left:4%}}
+@keyframes tqTurn{0%{transform:scaleX(1)}48%{transform:scaleX(-1)}98%{transform:scaleX(1)}}
+@keyframes tqWaddle{from{transform:rotate(-6deg) translateY(0)}to{transform:rotate(6deg) translateY(-4px)}}
+@keyframes tqStepL{from{transform:translateY(-4px)}to{transform:translateY(0)}}
+@keyframes tqStepR{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes tqShadow{to{transform:scaleX(.85)}}
+
+/* still poses: gentle breathing */
+.phone .tq-scene.still .tq-rig{animation:tqBreathe 2.6s ease-in-out infinite;transform-origin:60px 124px}
+@keyframes tqBreathe{50%{transform:scale(1.025,.975)}}
+
+/* arms keep their pose angle (--r) and add motion per pose */
+.phone .tq-arm{transform:rotate(var(--r))}
+.phone .tq-p-wave .tq-armR{animation:tqWave .7s ease-in-out infinite alternate}
+@keyframes tqWave{from{transform:rotate(calc(var(--r) + 14deg))}to{transform:rotate(calc(var(--r) - 22deg))}}
+.phone .tq-p-run .tq-armL{animation:tqSwingL .56s ease-in-out infinite alternate}
+.phone .tq-p-run .tq-armR{animation:tqSwingR .56s ease-in-out infinite alternate}
+@keyframes tqSwingL{from{transform:rotate(-30deg)}to{transform:rotate(55deg)}}
+@keyframes tqSwingR{from{transform:rotate(30deg)}to{transform:rotate(-55deg)}}
+.phone .tq-scene .tq-p-run{transform:rotate(4deg)}
+.phone .tq-p-search .tq-head{animation:tqScan 3.2s ease-in-out infinite;transform-origin:60px 70px}
+@keyframes tqScan{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+.phone .tq-p-salute .tq-armR{animation:tqSalute 2.6s ease-in-out infinite}
+@keyframes tqSalute{0%,70%,100%{transform:rotate(var(--r))}80%{transform:rotate(calc(var(--r) - 10deg))}}
+.phone .tq-badge{animation:tqBob 1.8s ease-in-out infinite}
+.phone .tq-p-found .tq-rig{animation:tqJump .9s cubic-bezier(.3,0,.4,1) infinite;transform-origin:60px 124px}
+@keyframes tqJump{0%,100%{transform:translateY(0) scale(1.06,.94)}12%{transform:translateY(0) scale(1)}45%{transform:translateY(-22px) scale(.97,1.03)}80%{transform:translateY(0) scale(1)}}
+.phone .tq-p-found .tq-armL{animation:tqCheerL .45s ease-in-out infinite alternate}
+.phone .tq-p-found .tq-armR{animation:tqCheerR .45s ease-in-out infinite alternate}
+@keyframes tqCheerL{to{transform:rotate(calc(var(--r) + 18deg))}}
+@keyframes tqCheerR{to{transform:rotate(calc(var(--r) - 18deg))}}
+.phone .tq-spark{animation:tqTwinkle 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes tqTwinkle{50%{opacity:.2}}
+.phone .tq-heartbeat{animation:tqBeat 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes tqBeat{0%,100%{scale:1}15%{scale:1.18}30%{scale:1}45%{scale:1.1}}
+.phone .tq-float{animation:tqFloat 3s ease-in-out infinite;transform-box:fill-box}
+.phone .tq-float.d2{animation-delay:-1.4s}
+@keyframes tqFloat{0%{translate:0 6px;opacity:0}30%{opacity:1}100%{translate:0 -16px;opacity:0}}
+@keyframes tqBob{50%{transform:translateY(-3px)}}
+.phone .tq-eyes{animation:tqBlink 4.5s infinite;transform-origin:60px 43px}
+@keyframes tqBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+
+/* the tracking card: scene + stage line */
+.phone .tq-card{display:flex;flex-direction:column}
+.phone .tq-scene.home{height:190px}
+
+@media (prefers-reduced-motion:reduce){
+  .phone .tq-scene *{animation:none!important}
+  .phone .tq-scene.walking .tq-walker{left:calc(50% - 54px)}
+}
+
+/* ======================= open-sea skin (light mode only) ======================= */
+html:not([data-theme=dark]) .app-stage{
+  background:
+    radial-gradient(60px 22px at 12% 14%,#fff 60%,transparent 62%),
+    radial-gradient(80px 26px at 16% 12%,#fff 60%,transparent 62%),
+    radial-gradient(70px 24px at 86% 22%,#fff 60%,transparent 62%),
+    radial-gradient(100px 30px at 90% 20%,#fff 60%,transparent 62%),
+    radial-gradient(circle at 50% -10%,rgba(255,255,255,.7),transparent 40%),
+    linear-gradient(180deg,#1660D8 0%,#2F8BEE 40%,#8CCBFA 62%,#21A7E0 64%,#0E6CC0 100%)}
+html:not([data-theme=dark]) .back-portal{background:#012C6C;color:#FAD708;border:2px solid #012C6C;border-radius:8px;font-weight:700;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
+
+html:not([data-theme=dark]) .phone{
+  --ink:#012C6C; --label2:rgba(1,44,108,.68); --label3:rgba(1,44,108,.32); --sep:rgba(1,44,108,.14);
+  --bg:#EAF5FF; --cell:#FEFEFE; --fill:rgba(16,94,221,.09); --tint:#105EDD;
+  --y1:#FAD708; --y2:#FAD708; --y3:#FFF6C2; --yd:#012C6C; --yellow:#FAD708; --red:#D8372B;
+  background:linear-gradient(180deg,#BFE3FF 0,#EAF5FF 260px,#F3F9FF 100%);
+  border-color:#012C6C;outline-color:#FAD708;
+  font-family:"Fira Sans","Baloo Bhaijaan 2","IBM Plex Sans Arabic","Noto Sans Devanagari","Noto Sans Bengali",system-ui,sans-serif;letter-spacing:0}
+html:not([data-theme=dark]) .phone[lang=ar],html:not([data-theme=dark]) .phone[lang=ur]{font-family:"Baloo Bhaijaan 2","IBM Plex Sans Arabic",system-ui,sans-serif}
+html:not([data-theme=dark]) .phone :focus-visible{outline-color:#105EDD}
+
+/* home: header row (logo + language + theme), tagline, then cards */
+.phone .r-scroll{scrollbar-width:none}
+.phone .r-scroll::-webkit-scrollbar{display:none}
+.phone .hm-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px 0}
+.phone .brand{display:flex;align-items:center;gap:10px;min-width:0}
+.phone .brand img{flex:none;width:46px;height:46px;filter:drop-shadow(2px 2px 0 rgba(1,44,108,.35))}
+.phone .brand b{display:block;font:700 30px/1 "Baloo Bhaijaan 2",sans-serif;color:var(--ink)}
+.phone .brand small{display:block;margin-top:2px;font:700 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.28em;color:var(--tint)}
+.phone .hm-tools{display:flex;align-items:center;gap:8px;flex:none}
+.phone .langbtn{position:relative;display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:19px;background:var(--cell);color:var(--ink);border:1.5px solid var(--ink);font-size:14px;font-weight:600;cursor:pointer;max-width:150px}
+.phone .langbtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phone .langbtn select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.phone .langbtn:focus-within{outline:3px solid var(--tint);outline-offset:2px}
+.phone .hm-top .roundbtn{width:38px;height:38px;flex:none}
+.phone .hm-tag{margin:4px 16px 0;font-size:14px;font-weight:600;color:var(--tint)}
+
+.phone .hm-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.phone .tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:132px;padding:14px;border-radius:18px;border:2px solid var(--ink);background:var(--cell);color:var(--ink);text-align:start;cursor:pointer;box-shadow:4px 4px 0 var(--ink);font:inherit}
+.phone .tile.tawqcard{flex-direction:column;align-items:flex-start;min-height:132px;padding:14px}
+.phone .tile:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.phone .tile b{font-size:17px;font-weight:700;line-height:1.2}
+.phone .tile small{font-size:13px;color:var(--label2);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.phone .tile .sorb.sm{--s:44px;margin-bottom:auto}
+.phone .tile-ic{position:relative;width:44px;height:44px;margin-bottom:auto;border-radius:12px;display:grid;place-items:center;background:#FAD708;color:#012C6C;border:2px solid #012C6C}
+.phone .tile-ic em{position:absolute;top:-8px;inset-inline-end:-10px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#D8372B;color:#fff;font:700 12px/22px var(--disp,sans-serif);font-style:normal;text-align:center;border:2px solid #fff}
+
+.phone .hm-calls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.phone .callbtn{display:flex;align-items:center;gap:10px;min-height:58px;padding:8px 14px;border-radius:14px;text-decoration:none;color:#fff;border:2px solid #012C6C;box-shadow:3px 3px 0 #012C6C}
+.phone .callbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #012C6C}
+.phone .callbtn.red{background:#D8372B}
+.phone .callbtn.navy{background:#012C6C;box-shadow:3px 3px 0 #105EDD}
+.phone .callbtn svg{flex:none;width:30px;height:30px;padding:6px;border-radius:50%;background:rgba(255,255,255,.18);box-sizing:border-box}
+.phone .callbtn b{display:block;font:700 22px/1 "Barlow Condensed","Fira Sans",sans-serif;letter-spacing:.04em}
+.phone .callbtn small{display:block;font-size:12.5px;opacity:.9;white-space:nowrap}
+.phone .footnote{margin:0 16px}
+html[data-theme=dark] .phone .tile{border-color:#3a3420;box-shadow:none}
+html[data-theme=dark] .phone .tile-ic{border-color:transparent}
+html[data-theme=dark] .phone .callbtn{border-color:transparent;box-shadow:none}
+html[data-theme=dark] .phone .callbtn.navy{background:#2a2510;color:#FFD966}
+html[data-theme=dark] .phone .langbtn{border-color:#3a3420}
+
+/* lists and cards: chart cards with a hard navy shadow */
+html:not([data-theme=dark]) .phone .group,
+html:not([data-theme=dark]) .phone .glass,
+html:not([data-theme=dark]) .phone .siri-reply{border:2px solid #012C6C;border-radius:14px;box-shadow:3px 3px 0 #012C6C}
+html:not([data-theme=dark]) .phone button.cell:active,html:not([data-theme=dark]) .phone a.cell:active{background:#E6F1FF}
+html:not([data-theme=dark]) .phone .cell[aria-pressed=true]{background:#FFF6C2}
+html:not([data-theme=dark]) .phone .ci{border-radius:8px;box-shadow:inset 0 0 0 1.5px rgba(1,44,108,.35)}
+html:not([data-theme=dark]) .phone .sec-h{color:#012C6C;font-weight:700}
+html:not([data-theme=dark]) .phone .warnnote{background:#FFF6C2;color:#012C6C;border:2px solid #012C6C;box-shadow:3px 3px 0 #012C6C}
+
+/* primary SOS: life-ring yellow with navy border + offset shadow (portal primary button) */
+html:not([data-theme=dark]) .phone .sos{background:#FAD708;color:#012C6C;border:2.5px solid #012C6C;border-radius:18px;box-shadow:5px 5px 0 #012C6C}
+html:not([data-theme=dark]) .phone .sos:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #012C6C}
+html:not([data-theme=dark]) .phone .sos-ic{background:#D8372B;color:#fff;border:2px solid #012C6C;border-radius:50%}
+html:not([data-theme=dark]) .phone .sos .ct b{font-size:21px}
+html:not([data-theme=dark]) .phone .sos .ct small{color:#012C6C;opacity:.8}
+html:not([data-theme=dark]) .phone .sos .cchev{color:#012C6C}
+html:not([data-theme=dark]) .phone .tawqcard{background:linear-gradient(135deg,#FFFFFF 0%,#E1F1FF 100%);border:2.5px solid #012C6C;border-radius:18px;color:#012C6C;box-shadow:5px 5px 0 #105EDD}
+html:not([data-theme=dark]) .phone .tawqcard .ct small{color:#34467a}
+html:not([data-theme=dark]) .phone .tc-state{color:#105EDD}
+
+/* bars */
+html:not([data-theme=dark]) .phone .navbar{background:#012C6C;color:#fff;border-bottom:3px solid #FAD708}
+html:not([data-theme=dark]) .phone .navbar .nb-back,html:not([data-theme=dark]) .phone .navbar .linkb{color:#FAD708}
+html:not([data-theme=dark]) .phone .navbar .nb-step{color:#9CCBF7}
+html:not([data-theme=dark]) .phone .navbar.dark{background:transparent;color:#012C6C;border-bottom:0}
+html:not([data-theme=dark]) .phone .navbar.dark .nb-back{color:#105EDD}
+html:not([data-theme=dark]) .phone .navbar.dark small{color:#34467a}
+html:not([data-theme=dark]) .phone .stepbar{background:#012C6C;height:5px}
+html:not([data-theme=dark]) .phone .stepbar i{background:#FAD708}
+html:not([data-theme=dark]) .phone .tabbar{background:#012C6C;border-top:3px solid #FAD708}
+html:not([data-theme=dark]) .phone .tabbar button{color:#9CCBF7}
+html:not([data-theme=dark]) .phone .tabbar button[aria-current=page]{color:#FAD708;font-weight:700}
+html:not([data-theme=dark]) .phone .tabbar button[aria-current=page] svg{background:#FAD708;color:#012C6C}
+html:not([data-theme=dark]) .phone .bottombar{background:linear-gradient(rgba(234,245,255,0),#EAF5FF 30%)}
+
+/* buttons */
+html:not([data-theme=dark]) .phone .pbtn{background:#012C6C;color:#fff;border:2px solid #012C6C;border-radius:12px;box-shadow:3px 3px 0 #105EDD}
+html:not([data-theme=dark]) .phone .pbtn.sosbtn,html:not([data-theme=dark]) .phone .pbtn.light{background:#FAD708;color:#012C6C;box-shadow:4px 4px 0 #012C6C}
+html:not([data-theme=dark]) .phone .pbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #012C6C;opacity:1}
+html:not([data-theme=dark]) .phone .pbtn:disabled{background:#D5DFEE;color:#7d8db0;border-color:#B8C7E0;box-shadow:none}
+html:not([data-theme=dark]) .phone .rbtn{border:2px solid #012C6C;border-radius:12px;background:#fff;color:#012C6C}
+html:not([data-theme=dark]) .phone .rbtn.yellow{background:#FAD708}
+html:not([data-theme=dark]) .phone .rbtn.dark{background:#012C6C;color:#fff}
+html:not([data-theme=dark]) .phone .gbtn{background:#E1F1FF;color:#012C6C;border:1.5px solid #012C6C}
+html:not([data-theme=dark]) .phone .mic,html:not([data-theme=dark]) .phone .roundbtn{background:#fff;color:#012C6C;border:1.5px solid #012C6C}
+html:not([data-theme=dark]) .phone .sendb{background:#FAD708;color:#012C6C;border:1.5px solid #012C6C}
+html:not([data-theme=dark]) .phone .seg{background:#fff;border:1.5px solid #012C6C;border-radius:8px}
+html:not([data-theme=dark]) .phone .seg button[aria-pressed=true]{background:#012C6C;color:#FAD708;box-shadow:none}
+html:not([data-theme=dark]) .phone .chips button{box-shadow:0 0 0 1.5px #B8C7E0}
+html:not([data-theme=dark]) .phone .chips button[aria-pressed=true]{background:#FAD708;color:#012C6C;box-shadow:0 0 0 2px #012C6C}
+
+/* voice (Tawq) screen: sunny sky instead of cream */
+html:not([data-theme=dark]) .phone .siri-screen{background:radial-gradient(110% 50% at 50% 12%,#FFFBE0 0%,#CFEAFF 38%,#EAF5FF 70%);color:#012C6C}
+html:not([data-theme=dark]) .phone .siri-st,html:not([data-theme=dark]) .phone .glass .gh,html:not([data-theme=dark]) .phone .vhist summary,html:not([data-theme=dark]) .phone .bub.sys{color:#34467a}
+html:not([data-theme=dark]) .phone .siri-live{color:#012C6C}
+html:not([data-theme=dark]) .phone .bub.a{background:#fff;border:1.5px solid #012C6C}
+html:not([data-theme=dark]) .phone .bub.u{background:#FAD708;color:#012C6C}
+html:not([data-theme=dark]) .phone .typeto{border:2px solid #012C6C;box-shadow:3px 3px 0 #012C6C}
+html:not([data-theme=dark]) .phone .callcard{background:#FFF6C2;border:2px solid #012C6C;color:#012C6C}
+html:not([data-theme=dark]) .phone .fi.ok .fdot{background:#FAD708;border-color:#012C6C}
+html:not([data-theme=dark]) .phone .glassbtn{background:#fff;color:#012C6C;border:1.5px solid #012C6C}
+
+/* map screen */
+html:not([data-theme=dark]) .phone .sheet{background:rgba(234,245,255,.97);border-top:3px solid #012C6C}
+html:not([data-theme=dark]) .phone .wsearch input,html:not([data-theme=dark]) .phone .myloc{border:2px solid #012C6C;box-shadow:3px 3px 0 #012C6C}
+html:not([data-theme=dark]) .phone .myloc{color:#012C6C}
+html:not([data-theme=dark]) .phone .wpin::before,html:not([data-theme=dark]) .phone .pin-ico{background:#D8372B}
+html:not([data-theme=dark]) .phone .minimap{border:2px solid #012C6C;box-shadow:3px 3px 0 #012C6C}
+
+/* tracking: live search card = deep sea */
+html:not([data-theme=dark]) .phone .livecard{background:linear-gradient(160deg,#105EDD 0%,#012C6C 100%);color:#fff;border:2px solid #012C6C;border-radius:16px;box-shadow:4px 4px 0 #FAD708}
+html:not([data-theme=dark]) .phone .la-top small,html:not([data-theme=dark]) .phone .la-row small{color:#9CCBF7}
+html:not([data-theme=dark]) .phone .la-ic{background:#FAD708;color:#012C6C}
+html:not([data-theme=dark]) .phone .la-row b{font-family:"Barlow Condensed",sans-serif;font-size:36px}
+html:not([data-theme=dark]) .phone .la-bar{background:rgba(255,255,255,.2)}
+html:not([data-theme=dark]) .phone .la-bar i{background:#FAD708}
+html:not([data-theme=dark]) .phone .livecard .warn{background:#FAD708;color:#012C6C}
+html:not([data-theme=dark]) .phone .livecard .good{background:#1E8A55;color:#fff}
+html:not([data-theme=dark]) .phone .steps li.done .d,html:not([data-theme=dark]) .phone .steps li.done::before{background:#105EDD;border-color:#105EDD}
+html:not([data-theme=dark]) .phone .steps li.now .d{border-color:#FAD708;box-shadow:0 0 0 2px #012C6C,0 0 0 6px rgba(250,215,8,.4)}
+html:not([data-theme=dark]) .phone .stpill{border:1.5px solid currentColor}
+html:not([data-theme=dark]) .phone .stpill.hot{background:#FFF6C2;color:#012C6C}
+html:not([data-theme=dark]) .phone .stpill.ok{background:#DDF3E6;color:#14653D}
+html:not([data-theme=dark]) .phone .cm{background:#E1F1FF;color:#012C6C}
+html:not([data-theme=dark]) .phone .cm.reporter{background:#FAD708;color:#012C6C}
+html:not([data-theme=dark]) .phone .imsg{border:1.5px solid #012C6C}
+html:not([data-theme=dark]) .phone .empty-ic{background:#fff;border:2px solid #012C6C;color:#105EDD}
+
+/* layout: keep the speech bubble clear of Tawqi */
+.phone .tq-scene.still .tq-walker{left:auto;inset-inline-start:14px}
+.phone .tq-scene.still .tq-say{top:auto;bottom:62px;max-width:calc(100% - 150px)}
+.phone .tq-scene.walking,.phone .tq-scene.home{height:216px}
+.phone .tq-scene.walking .tq-say{max-width:72%;font-size:13.5px;padding:6px 11px}
+
+/* floating voice orb on tab screens: bottom corner above the tab bar, not over the buttons */
+.phone .siri.tab .siri-dock{left:auto;right:auto;inset-inline-end:12px;bottom:86px;align-items:flex-end;width:min(280px,78%)}
+.phone .siri.tab .sorb{--s:50px}
+.phone .siri.tab .orb-hint{display:none}
+.phone .siri.tab .snip{align-self:stretch}
+
+/* tracking: one-tap "new info" buttons */
+.phone .quickinfo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.phone .qi{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 10px;border-radius:12px;border:2px solid var(--ink);background:var(--cell);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.25;text-align:start;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.phone .qi svg{flex:none;color:var(--tint)}
+.phone .qi.loc{background:#FAD708;color:#012C6C}
+.phone .qi.loc svg{color:#012C6C}
+.phone .qi:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.phone .qi:disabled{opacity:.55}
+html[data-theme=dark] .phone .qi{border-color:#3a3420;box-shadow:none}
+html[data-theme=dark] .phone .qi.loc{background:var(--y2);color:var(--yd)}

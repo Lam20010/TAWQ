@@ -1,0 +1,36 @@
+/* Drone image analysis card (real YOLO + Gemini backend) */
+.ops-vision{margin-top:16px}
+.vis-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1250px){.vis-grid{grid-template-columns:minmax(0,1fr)}}
+.vis-up{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.vis-up input[type=file]{flex:1 1 220px;font-size:12px;color:var(--mut)}
+.vis-img{display:block;width:100%;border-radius:12px;border:1px solid var(--line);background:#000}
+.vis-ph{border:1px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;color:var(--mut);font-size:13px}
+.vis-pill{font:600 11px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mut)}
+.vis-pill.ok{color:var(--ok,#1E8A55);border-color:currentColor}
+.vis-pill.warn{color:var(--yellow);border-color:currentColor}
+.vis-pill.bad{color:var(--coral,#C8472C);border-color:currentColor}
+.vis-pend b{color:var(--yellow)}
+.vis-busy{margin:0 0 8px;font-size:13px;color:var(--teal)}
+.vis-busy::before{content:"";display:inline-block;width:10px;height:10px;margin-inline-end:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:vis-spin .8s linear infinite;vertical-align:-1px}
+@keyframes vis-spin{to{transform:rotate(360deg)}}
+.vis-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px}
+.vis-tbl th,.vis-tbl td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+.vis-tbl th{color:var(--mut);font-weight:600}
+.vis-tbl tr.pend td{background:color-mix(in srgb,var(--yellow) 10%,transparent)}
+.vis-tbl select{font-size:12px;padding:2px 4px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:inherit}
+.vis-opts{display:grid;gap:4px;margin:8px 0;font-size:12px}
+.vis-opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.vis-recs{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.vis-recs b{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.vis-recs ol{margin:6px 0 0;padding-inline-start:20px;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:13px;line-height:1.7}
+.vis-warn{margin:8px 0 0;padding-inline-start:18px;font-size:12px;color:var(--yellow)}
+/* readable warning colour on the light theme; the bright yellow stays for dark */
+.vis-warn,.vis-pill.warn,.vis-pend b{color:#9a6400}
+html[data-theme=dark] .vis-warn,html[data-theme=dark] .vis-pill.warn,html[data-theme=dark] .vis-pend b{color:var(--yellow)}
+.vis-scan{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.vis-scan .row-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vis-scan .vis-img{max-width:720px}
+.vis-hits{margin:10px 0 0;padding-inline-start:18px;font-size:13px}
+.vis-hits li{margin:4px 0}
+.vis-hits ol{margin:4px 0 6px;padding-inline-start:18px;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:12px;line-height:1.6;color:var(--mut)}

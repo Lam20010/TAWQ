@@ -1,0 +1,39 @@
+/* TAWQ — blue theme polish, sign-in screen and accessibility fixes (loaded after the theme files) */
+
+/* landing: readable navigation on the dark hero (was dark text on dark) */
+.ld .ld-nav a,.ld .ld-nav a:visited{color:#c7d3e3}
+.ld .ld-nav a:hover,.ld .ld-nav a:focus-visible{color:#fff}
+.ld .ld-lang button{color:#c7d3e3}
+.ld .ld-lang button[aria-pressed=true]{color:#fff;background:rgba(59,156,255,.22)}
+
+/* operator sign-in */
+.ops-login{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(120% 90% at 20% 10%,#12305e 0%,#0b1f3a 45%,#061428 100%)}
+.ops-login[hidden]{display:none}
+.ol-card{width:min(420px,100%);display:flex;flex-direction:column;gap:12px;padding:32px 28px 26px;border-radius:24px;
+  background:rgba(255,255,255,.97);color:#0b1f3a;box-shadow:0 30px 80px rgba(2,10,28,.45);text-align:start}
+.ol-card img{width:64px;height:64px;align-self:center}
+.ol-card h1{margin:0;align-self:center;font-size:22px;color:#0b1f3a}
+.ol-card h1 .tq-word i{background:#0b1f3a}
+.ol-card>p{margin:0 0 6px;color:#46566e;font-size:14.5px;line-height:1.55;text-align:center}
+.ol-card label{font-size:13px;font-weight:600;color:#0b1f3a}
+.ol-card input{height:48px;border-radius:12px;border:1.5px solid #c9d6e8;padding:0 14px;font:inherit;font-size:16px;color:#0b1f3a;background:#f8fafd;letter-spacing:.08em}
+.ol-card input:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.18);background:#fff}
+.ol-err{margin:-4px 0 0;color:#c62828!important;font-size:13.5px;font-weight:600}
+.ol-card .btn.primary,#ol-go{height:48px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;margin-top:4px}
+#ol-go:hover{background:#1d4ed8}#ol-go:disabled{opacity:.6;cursor:wait}
+#ol-go:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.ol-alt{align-self:center;font-size:14px;color:#1d4ed8;text-decoration:none;padding:6px}
+.ol-alt:hover{text-decoration:underline}
+.ol-card small{color:#64748b;font-size:12px;text-align:center;line-height:1.5}
+.ol-card code{background:#eef3fa;border-radius:6px;padding:1px 6px;font-size:11.5px}
+
+/* sidebar sign-out */
+.side .signout{margin:8px 0 0;width:100%;min-height:38px;border-radius:10px;border:1px solid rgba(150,180,220,.25);background:transparent;color:#c7d3e3;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.side .signout:hover{background:rgba(255,255,255,.08);color:#fff}
+.side .signout:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+
+/* visible keyboard focus everywhere in the portal */
+#portal :where(button,a,select,input,textarea,[tabindex]):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+html[data-theme=dark] #portal :where(button,a,select,input,textarea,[tabindex]):focus-visible{outline-color:#60a5fa}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

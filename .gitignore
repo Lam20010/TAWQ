@@ -3,3 +3,7 @@ reports.json.tmp
 __pycache__/
 *.pyc
 .DS_Store
+
+.env
+frames/*
+!frames/README.txt

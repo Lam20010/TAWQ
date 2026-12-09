@@ -1,7 +1,7 @@
 /* TAWQ core: shared store, priority scoring, search-planning maths, deterministic drone simulation. */
 {
 const T = window.TAWQ = {};
-T.PAL = { abyss: '#061826', steel: '#1C4E75', teal: '#2FA0C6', surf: '#58C9F3', mist: '#BDE5FF', yellow: '#F5C542', coral: '#FF6B6B' };
+T.PAL = { abyss: '#061826', steel: '#1C4E75', teal: '#2FA0C6', surf: '#58C9F3', mist: '#BDE5FF', yellow: '#38bdf8', coral: '#FF6B6B' };
 T.esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 T.num = (v, d) => { if (v == null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
 T.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -21,7 +21,7 @@ T.circlePoly = (lat, lon, r, n = 64) => { const pts = []; for (let i = 0; i <= n
 /* ---------- categories & priority ---------- */
 T.EVENTS = {
   mob: { label: 'Man overboard', ar: 'سقوط من قارب', base: 50, color: '#FF6B6B' },
-  swimmer: { label: 'Missing swimmer', ar: 'سبّاح مفقود', base: 46, color: '#F5C542' },
+  swimmer: { label: 'Missing swimmer', ar: 'سبّاح مفقود', base: 46, color: '#38bdf8' },
   diver: { label: 'Missing diver', ar: 'غوّاص مفقود', base: 42, color: '#58C9F3' },
   boat: { label: 'Disabled boat', ar: 'قارب معطّل', base: 24, color: '#2FA0C6' },
   jetski: { label: 'Jet ski', ar: 'جت سكي', base: 22, color: '#BDE5FF' },
@@ -126,7 +126,7 @@ T.nearestBase = (lat, lon) => T.BASES.map(([n, la, lo]) => ({ n, la, lo, d: T.di
 T.simClock = (sim) => sim ? sim.anchorSim + (Math.max(0, (sim.paused ? sim.anchorReal : Date.now()) - sim.anchorReal) / 1000) * sim.speed : 0;
 const simCache = new Map();
 T.simModel = (sim) => {
-  const key = JSON.stringify([sim.seed, sim.p]);
+  const key = JSON.stringify([sim.seed, sim.p, !!sim.real]);
   if (simCache.has(key)) return simCache.get(key);
   const p = sim.p, rnd = T.rng(sim.seed), o = p.datum;
   const ax = rad(p.dir), ux = [Math.sin(ax), Math.cos(ax)], uy = [Math.cos(ax), -Math.sin(ax)]; /* along-drift, cross-drift */
@@ -201,6 +201,7 @@ T.simModel = (sim) => {
     }
   });
   events.sort((a, b) => a.t - b.t);
+  if (sim.real) events.length = 0;   /* real-model mode: detections come only from the YOLO backend (r.scan.hits) */
   const firstHit = events.find((e) => e.target && e.conf >= p.thr);
   const model = { p, drones, objs, posAt, objAt, events, firstHit, end: Math.max(...drones.map((d) => d.full + 1)), toLL: (xy) => T.fromXY(xy[0], xy[1], o), areaCorners: [P(-R, -R), P(R, -R), P(R, R), P(-R, R), P(-R, -R)], P, ux, uy };
   simCache.set(key, model);
@@ -224,6 +225,24 @@ T.SPOTS = [
   ['Half Moon Bay', 'شاطئ نصف القمر', 26.2, 50.22], ['Al Khobar Corniche', 'كورنيش الخبر', 26.29, 50.22], ['Dammam Corniche', 'كورنيش الدمام', 26.45, 50.11], ['Jubail', 'الجبيل', 27.01, 49.66],
   ['Ras Tanura', 'رأس تنورة', 26.64, 50.16], ['Al Khafji', 'الخفجي', 28.42, 48.5], ['Al Uqair', 'العقير', 25.65, 50.21], ['Tarout Island', 'جزيرة تاروت', 26.57, 50.07]
 ];
+/* land / sea (OpenStreetMap coastline, Saudi coasts) — so a search never starts on land */
+T._land = null;
+T.loadLand = () => (T._landP = T._landP || fetch('data/land_fine.json').then((r) => r.json()).then((g) => {
+  const polys = g.geometry.type === 'Polygon' ? [g.geometry.coordinates] : g.geometry.coordinates;
+  T._land = polys.map((rings) => { let a = 180, b = 90, c = -180, d = -90; rings[0].forEach(([x, y]) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }); return { box: [a, b, c, d], rings }; });
+  return T._land; }).catch(() => (T._land = [])));
+const inRing = (x, y, ring) => { let ins = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins; } return ins; };
+T.onLand = (lat, lon) => { if (!T._land) return false; for (const p of T._land) { const [a, b, c, d] = p.box; if (lon < a || lon > c || lat < b || lat > d) continue; if (inRing(lon, lat, p.rings[0]) && !p.rings.slice(1).some((h) => inRing(lon, lat, h))) return true; } return false; };
+/* nearest water to a point on land (searched in growing rings up to 6 km); null if already at sea */
+T.toSea = async (lat, lon) => {
+  await T.loadLand(); if (!T.onLand(lat, lon)) return null;
+  const kx = 111320 * Math.cos(lat * Math.PI / 180);
+  for (let d = 40; d <= 6000; d = Math.round(d * 1.25)) for (let a = 0; a < 360; a += 10) {
+    const la = lat + (d * Math.cos(a * Math.PI / 180)) / 111320, lo = lon + (d * Math.sin(a * Math.PI / 180)) / kx;
+    if (!T.onLand(la, lo)) { const la2 = lat + ((d + 60) * Math.cos(a * Math.PI / 180)) / 111320, lo2 = lon + ((d + 60) * Math.sin(a * Math.PI / 180)) / kx; return { lat: +la2.toFixed(5), lon: +lo2.toFixed(5), movedM: d + 60 }; }
+  }
+  return null;
+};
 T.places = null;
 T.loadPlaces = () => (T._plP = T._plP || fetch('data/places.json').then((r) => r.json()).then((d) => (T.places = d)).catch(() => (T.places = { places: [], ports: [], airports: [] })));
 T.searchPlaces = async (q) => {
@@ -250,6 +269,20 @@ T.locate = () => new Promise((res, rej) => {
 
 /* ---------- store (shared db when available, this browser otherwise) ---------- */
 const listeners = new Set();
+(() => {
+  const f0 = window.fetch.bind(window);
+  window.fetch = (url, opt = {}) => {
+    const u = typeof url === 'string' ? url : (url && url.url) || '';
+    const m = (opt.method || 'GET').toUpperCase();
+    if (/^(\/?api\/|\.\/api\/)/.test(u)) {
+      const h = new Headers(opt.headers || {});
+      h.set('ngrok-skip-browser-warning', '1');               // never get ngrok's warning page instead of data
+      if (m !== 'GET' && T.isOps && !h.has('X-Tawq')) h.set('X-Tawq', '1');
+      opt = { ...opt, headers: h };
+    }
+    return f0(url, opt);
+  };
+})();
 T.store = {
   mode: 'connecting', reports: [], db: null,
   on(fn) { listeners.add(fn); if (this.view) fn(this.view); return () => listeners.delete(fn); },
@@ -271,31 +304,56 @@ T.store = {
       this.emit();
     }, () => { clearTimeout(timer); this.setConn('local', 'Database unavailable — local session'); this.db = null; });
   },
-  /* hosted version: the TAWQ server keeps the shared reports and streams changes (Server-Sent Events) */
+  /* hosted version: the TAWQ server keeps the reports and streams changes (Server-Sent Events).
+     Operators (signed in) get every report; a reporter's browser only gets its own, proven by per-report tokens. */
   async useServer() {
     if (!/^https?:$/.test(location.protocol)) return false;
-    try { const r = await fetch('api/reports', { cache: 'no-store' }); if (!r.ok) return false; this.reports = await r.json(); } catch (e) { return false; }
-    this.api = true; this._loaded = true; this.setConn('live', 'Live · shared'); this.emit();
-    const open = () => {
-      const es = new EventSource('api/stream');
-      es.onopen = () => this.setConn('live', 'Live · shared');
-      es.onmessage = (ev) => {
-        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-        if (m.type === 'all') { this.reports = m.reports || []; this.emit(); return; }
-        if (m.type === 'upsert' && m.report) {
-          const i = this.reports.findIndex((x) => x.id === m.report.id);
-          if (i >= 0) this.reports[i] = m.report; else { this.reports.unshift(m.report); T.onNewReport && T.onNewReport(m.report); }
-          this.reports.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); this.emit();
-        }
-      };
-      es.onerror = () => { this.setConn('local', 'Reconnecting…'); };
-    };
-    open();
+    let ses;
+    try { const r = await fetch('api/session', { cache: 'no-store' }); if (!r.ok) return false; ses = await r.json(); } catch (e) { return false; }
+    T.isOps = !!ses.ops;
+    this.api = true;
+    await this.connect();
+    window.dispatchEvent(new Event('tawq:store-ready'));
     return true;
   },
+  toks() { try { return JSON.parse(localStorage.getItem('tawq.toks') || '{}'); } catch (e) { return {}; } },
+  async connect() {
+    if (this.es) { this.es.close(); this.es = null; }
+    const t = this.toks(), ids = Object.keys(t).slice(-30);
+    const q = `ids=${encodeURIComponent(ids.join(','))}&tok=${encodeURIComponent(ids.map((i) => t[i]).join(','))}`;
+    const list = T.isOps ? 'api/reports' : 'api/my?' + q, stream = T.isOps ? 'api/stream' : 'api/my/stream?' + q;
+    try { const r = await fetch(list, { cache: 'no-store' }); if (r.ok) this.reports = await r.json(); else if (r.status === 401) { T.isOps = false; return this.connect(); } } catch (e) { /* offline */ }
+    this._loaded = true; this.setConn('live', T.isOps ? 'Live · shared' : 'Live'); this.emit();
+    const es = this.es = new EventSource(stream);
+    es.onopen = () => this.setConn('live', T.isOps ? 'Live · shared' : 'Live');
+    es.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === 'all') { this.reports = m.reports || []; this.emit(); return; }
+      if (m.type === 'upsert' && m.report) {
+        const i = this.reports.findIndex((x) => x.id === m.report.id);
+        if (i >= 0) this.reports[i] = m.report; else { this.reports.unshift(m.report); T.onNewReport && T.onNewReport(m.report); }
+        this.reports.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); this.emit();
+      }
+    };
+    es.onerror = () => { this.setConn('local', 'Reconnecting…'); };
+  },
+  async login(key) {
+    const r = await fetch('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+    let j = {}; try { j = await r.json(); } catch (e) { j = {}; }
+    if (!r.ok) throw new Error(j.error || 'Sign-in failed');
+    T.isOps = true; await this.connect(); return true;
+  },
+  async logout() { try { await fetch('api/logout', { method: 'POST', headers: { 'X-Tawq': '1' } }); } catch (e) { /* */ } T.isOps = false; location.hash = '#home'; location.reload(); },
   async _send(method, url, body) {
-    const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const h = { 'Content-Type': 'application/json' };
+    if (T.isOps) h['X-Tawq'] = '1';
+    const m = url.match(/^api\/reports\/(.+)$/);
+    if (m && !T.isOps) { const t = this.toks()[decodeURIComponent(m[1])]; if (t) h['X-Report-Token'] = t; }
+    const r = await fetch(url, { method, headers: h, body: JSON.stringify(body) });
     if (!r.ok) throw new Error('server ' + r.status);
+    let j = {}; try { j = await r.json(); } catch (e) { j = {}; }
+    if (j.token && body && body.id) { const t = this.toks(); t[body.id] = j.token; try { localStorage.setItem('tawq.toks', JSON.stringify(t)); } catch (e) { /* */ } if (!T.isOps) this.connect(); }
+    return j;
   },
   useLocal() { this.db = null; this.setConn('local', 'Local session (not shared)'); this.reports = []; this.emit(); },
   async add(r) {
@@ -304,15 +362,15 @@ T.store = {
     else { this.reports.unshift(r); this.emit(); T.onNewReport && T.onNewReport(r); }
   },
   async patch(id, data) {
-    if (this.api) { const x = this.reports.find((q) => q.id === id); if (x) { Object.assign(x, data); this.emit(); } await this._send('PATCH', 'api/reports/' + encodeURIComponent(id), data); return; }
-    if (this.db) await this.db.doc('reports/' + id).update(data);
-    else { const r = this.reports.find((x) => x.id === id); if (r) Object.assign(r, data); this.emit(); }
+    const apply = (x) => { const { _append, ...rest } = data; Object.assign(x, rest); if (_append) Object.entries(_append).forEach(([k, v]) => { x[k] = [...(x[k] || []), v].slice(-80); }); };
+    if (this.api) { const x = this.reports.find((q) => q.id === id); if (x) { apply(x); this.emit(); } await this._send('PATCH', 'api/reports/' + encodeURIComponent(id), data); return; }
+    if (this.db) { const cur = this.get(id) || {}; const x = { ...cur }; apply(x); const { _append, ...rest } = data; const out = { ...rest }; if (_append) Object.keys(_append).forEach((k) => (out[k] = x[k])); await this.db.doc('reports/' + id).update(out); return; }
+    const r = this.reports.find((x) => x.id === id); if (r) apply(r); this.emit();
   },
   get(id) { return (this.view || []).find((r) => r.id === id); }
 };
 T.pushUpdate = async (r, entry, extra = {}) => {
-  const updates = [...(r.updates || []), { t: Date.now(), ...entry }].slice(-60);
-  await T.store.patch(r.id, { ...extra, updates });
+  await T.store.patch(r.id, { ...extra, _append: { updates: { t: Date.now(), ...entry } } });
 };
 
 /* ---------- capabilities ---------- */
@@ -351,9 +409,13 @@ T.buildReport = (p, extra) => {
     drone: null, search: null, sim: null, chat: [], updates: [{ t: now, by: 'system', s: 'new', note: 'Report received via ' + extra.channel }]
   };
 };
-T.pushChat = async (r, by, text) => {
-  const chat = [...(r.chat || []), { t: Date.now(), by, text: String(text).slice(0, 600) }].slice(-80);
-  await T.store.patch(r.id, { chat });
+/* reporter leads: every new message the reporter sends after the report (typed in the app or told to the voice agent).
+   A lead that sounds like something seen on the water is flagged as a possible sighting. */
+T.SIGHT_RE = /(float|floating|see |saw|seen|spot|something|object|waving|wave at|light|flare|smoke|debris|orange|jacket|head|swimm|boat|kayak|يطف|طاف|أشوف|اشوف|شفت|شايف|اشوفه|أشوفه|لمحت|شي |شيء|شي$|أحد|احد|يلوح|يأشر|ضوء|نور|دخان|قارب|طرّاد|جاكيت|سترة|راس|رأس|بعيد|قريب|يسبح)/i;
+T.leads = (r) => (r && r.chat || []).filter((m) => m.by === 'reporter').map((m) => ({ t: m.t, text: m.text, sighting: T.SIGHT_RE.test(' ' + m.text + ' ') }));
+T.unseenLeads = (r) => T.leads(r).filter((l) => l.t > (r.leadsSeenT || 0));
+T.pushChat = async (r, by, text, extra = {}) => {
+  await T.store.patch(r.id, { ...extra, _append: { chat: { t: Date.now(), by, text: String(text).slice(0, 600) } } });
 };
 
 window.addEventListener('DOMContentLoaded', () => T.store.init());

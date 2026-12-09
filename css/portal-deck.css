@@ -20,7 +20,7 @@
   --navy:#0B3075; --blue:#105EDD; --sky:#9CCBF7; --yel:#F8DE3C; --red:#C8472C; --redfg:#9B2F18;
   --ink:#0B3075; --mut:#34467a; --line:#C9D6EC; --line2:#E3EAF5; --soft:#EEF2F9; --paper:#F3F7FD; --white:#FEFEFE;
   --panel:#FEFEFE; --panel2:#F5F8FD; --deep:#EEF4FD; --steel:#0B3075; --teal:#105EDD; --surf:#105EDD; --mist:#0B3075;
-  --yellow:#F8DE3C; --coral:#C8472C; --ok:#1E8A55; --abyss:#0B3075;
+  --yellow:#F8DE3C; --coral:#C8472C; --ok:#17784a; --abyss:#0B3075;
   --disp:"Barlow Condensed","Baloo Bhaijaan 2",sans-serif; --body:"Fira Sans","Baloo Bhaijaan 2","IBM Plex Sans Arabic",system-ui,sans-serif; --code:"Fira Code","IBM Plex Mono",ui-monospace,monospace;
   color-scheme:light
 }
@@ -265,3 +265,12 @@ input,select,textarea{color:var(--ink)}
 .ag-dock[data-mode=off] .ag-orb{background:radial-gradient(circle at 35% 30%,#fff 0,#C9D6EC 45%,#8DA2C6 85%)}
 .ag-dock:not([data-mode=off]) .ag-dock-x{background:var(--navy);border-color:var(--navy)}
 @media(max-width:900px){.side{width:auto;padding:12px}.hazard,.side .unit,.livelink small,.nav-ar{display:none}.deck-head h1{font-size:34px}}
+
+/* reporter updates — deck look */
+.lead-banner{background:var(--white);border:1.5px solid var(--navy);border-radius:4px;box-shadow:3px 3px 0 var(--yel)}
+.lead-banner li{background:var(--paper);border:1.5px solid var(--line);border-radius:4px}
+.lead-banner li.sight{border-color:var(--red);background:#FFF1EC}
+.lb-tag,.info-tag{background:var(--yel);color:var(--navy);border:1.5px solid var(--navy)}
+li.sight .lb-tag,.info-tag.sight{background:var(--red);color:var(--white);border-color:var(--navy)}
+.leads{background:var(--paper);border:1.5px solid var(--line);border-radius:4px}
+.leads li.unseen.sight q{color:var(--redfg)}
