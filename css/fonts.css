@@ -1,0 +1,49 @@
+/* TAWQ typography: IBM Plex Sans Arabic + IBM Plex Sans, bundled locally (works offline). Loaded last on purpose. */
+@font-face{font-family:'TAWQ Sans';font-weight:400;font-style:normal;font-display:swap;src:url(../assets/fonts/plex/ar-400.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'TAWQ Sans';font-weight:400;font-style:normal;font-display:swap;src:url(../assets/fonts/plex/la-400.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'TAWQ Sans';font-weight:500;font-style:normal;font-display:swap;src:url(../assets/fonts/plex/ar-500.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'TAWQ Sans';font-weight:500;font-style:normal;font-display:swap;src:url(../assets/fonts/plex/la-500.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'TAWQ Sans';font-weight:600;font-style:normal;font-display:swap;src:url(../assets/fonts/plex/ar-600.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'TAWQ Sans';font-weight:600;font-style:normal;font-display:swap;src:url(../assets/fonts/plex/la-600.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'TAWQ Sans';font-weight:700;font-style:normal;font-display:swap;src:url(../assets/fonts/plex/ar-700.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'TAWQ Sans';font-weight:700;font-style:normal;font-display:swap;src:url(../assets/fonts/plex/la-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'TAWQ Mono';font-weight:500;font-display:swap;src:url(../assets/fonts/plex/mono-500.woff2) format('woff2')}
+:root{--tq-font:'TAWQ Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--tq-mono:'TAWQ Mono',ui-monospace,'SF Mono',Menlo,monospace;--font:var(--tq-font);--body:var(--tq-font);--display:var(--tq-font)}
+html,body,body *:not(svg):not(svg *){font-family:var(--tq-font)!important;letter-spacing:normal}
+body .mono,body code,body kbd,body pre,body .mono *{font-family:var(--tq-mono)!important;font-size:.92em}
+h1,h2,h3,h4,.ios-title,.navbar b,.sec-h{font-weight:700!important;letter-spacing:-.01em}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3,html[lang=ar] h1,html[lang=ar] h2,html[lang=ar] h3{letter-spacing:0}
+/* brand lockup: logo + "TAWQ | طَوْق", small, same everywhere */
+.tq-word{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;line-height:1;direction:ltr;font-size:17px}
+.tq-word b{font-weight:500!important;letter-spacing:.02em!important;font-size:1em!important;color:inherit!important;display:inline!important;font-family:var(--tq-font)!important}
+.tq-word .tq-ar{font-weight:600!important;letter-spacing:0!important;font-size:1.05em!important}
+.tq-word i{width:1.5px;height:1em;background:currentColor;opacity:.55;border-radius:1px;display:inline-block}
+/* landing header */
+.ld-brand{gap:10px!important;color:#fff}
+.ld-brand img{width:34px;height:34px}
+/* portal sidebar */
+#portal .logo.tq-brand{display:flex!important;align-items:center;gap:10px;flex-direction:row!important}
+#portal .logo.tq-brand img{width:34px!important;height:34px!important;filter:none!important;content:normal!important}
+#portal .logo.tq-brand .tq-word{color:#f4f7fc;font-size:16px}
+/* reporter app header */
+.phone .ios-title.tq-brand{gap:10px;align-items:center}
+.phone .ios-title.tq-brand img{width:34px;height:34px}
+.phone .ios-title.tq-brand h1.tq-h{font-size:17px!important;line-height:1.2;font-weight:500;margin:0;color:#0b1f3a}
+.phone .ios-title.tq-brand small{font-size:12.5px!important;margin-top:3px!important;color:#6b7785}
+html[data-theme=dark] .phone .ios-title.tq-brand h1.tq-h{color:#fff}
+#portal .logo.tq-brand .tq-word{display:inline-flex!important;gap:8px!important;font:500 16px/1 var(--tq-font)!important;color:#f4f7fc!important}
+#portal .logo.tq-brand .tq-word i{display:inline-block!important;width:1.5px!important;min-width:1.5px;height:16px!important;background:#f4f7fc!important;opacity:.55;margin:0!important}
+#portal .logo.tq-brand .tq-word b{margin:0!important}
+/* logo a little bigger (text stays small) */
+.ld-brand img{width:44px!important;height:44px!important}
+#portal .logo.tq-brand img{width:44px!important;height:44px!important}
+.phone .ios-title.tq-brand img{width:44px!important;height:44px!important}
+/* final lockup size: logo 56px, name 22px — same in every interface */
+.ld-brand img,#portal .logo.tq-brand img,.phone .ios-title.tq-brand img{width:56px!important;height:56px!important}
+.ld-brand .tq-word,#portal .logo.tq-brand .tq-word,.phone .ios-title.tq-brand h1.tq-h,.phone .ios-title.tq-brand .tq-word{font-size:22px!important}
+#portal .logo.tq-brand .tq-word{font:600 22px/1 var(--tq-font)!important}
+.tq-word b{font-weight:600!important}
+.tq-word{gap:10px!important}
+.tq-word i,#portal .logo.tq-brand .tq-word i{height:22px!important;width:2px!important}
+.ld-brand,#portal .logo.tq-brand,.phone .ios-title.tq-brand{gap:12px!important}

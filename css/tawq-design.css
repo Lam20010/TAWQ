@@ -1,0 +1,152 @@
+/* TAWQ design layer — "depth chart".
+   The identity comes from the sea itself: blues that get darker with depth, and the contour lines and
+   soundings of a nautical chart. Numbers and drone IDs use a condensed face, like an instrument panel.
+   Everything else stays quiet. Loaded after the theme files. */
+
+@font-face{font-family:'TAWQ Cond';font-weight:500;font-display:swap;src:url(../assets/fonts/plex/cond-500.woff2) format('woff2')}
+@font-face{font-family:'TAWQ Cond';font-weight:600;font-display:swap;src:url(../assets/fonts/plex/cond-600.woff2) format('woff2')}
+@font-face{font-family:'TAWQ Cond';font-weight:700;font-display:swap;src:url(../assets/fonts/plex/cond-700.woff2) format('woff2')}
+
+:root{
+  /* depth palette — surface to abyss */
+  --d-foam:#eef4fb;      /* canvas */
+  --d-shallow:#d9e8f8;   /* selected rows, soft fills */
+  --d-lagoon:#4fa3f7;    /* live, airborne, highlights */
+  --d-signal:#1e6be6;    /* the one action colour */
+  --d-reef:#0f2e57;      /* headings, ink */
+  --d-abyss:#071a33;     /* sidebar, hero, drone room */
+  --d-chart:#cfdcec;     /* hairlines */
+  --d-ink2:#4b5d78;      /* secondary text (5.9:1 on foam) */
+  --d-flare:#d7263d;     /* critical, emergency */
+  --d-found:#1e9e6a;
+  --d-caution:#b7790d;
+  --f-cond:'TAWQ Cond','TAWQ Sans','IBM Plex Sans',system-ui,sans-serif;
+}
+
+/* ---------- type: instrument numerals ---------- */
+.kpi b,.kpi strong,.kpi .v,.ctl-h h2,.cc-d b,.fl-name b,.dor-selchip b,.tape-v,.clock,
+.pq .score,.prio,.sc,.st-n,.big-n,.ctl-tele b,.cc-tele b,.dor-sum b{font-family:var(--f-cond)!important;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.kpi b{font-size:34px!important;font-weight:600!important;line-height:1!important;color:var(--d-reef)}
+html[data-theme=dark] .kpi b{color:#e6edf6}
+
+/* ---------- labels: sentence case, no tracked-out caps ---------- */
+.grp,.card-h h2,.mini,.kpi small,.cond small,.st-pill,.pipeline span,.plan-in label,.plan-out small,.c-panel h3,.tbl th,.lb-tag,.vis-recs b,
+.fx .p h3,.f-tabs button,.f-btn,.f-chip span,.f-pow label,.deck-head h1,.dep-grid h3,.dor-ctl h3,.ctl-k,
+.phone .sec-h,.phone .lt-kicker,.phone .snip small{text-transform:none!important;letter-spacing:0!important}
+.card-h h2,.c-panel h3{font-size:15px!important;font-weight:600!important;color:var(--d-reef)}
+html[data-theme=dark] .card-h h2,html[data-theme=dark] .c-panel h3{color:#e6edf6}
+.kpi small,.tbl th,.plan-out small,.cond small{font-size:12.5px!important;color:var(--d-ink2)!important;font-weight:500}
+html[data-theme=dark] .kpi small,html[data-theme=dark] .tbl th,html[data-theme=dark] .plan-out small,html[data-theme=dark] .cond small{color:#94a3b8!important}
+
+/* ---------- surfaces: hairlines, not shadows; elevation only for what floats ---------- */
+html:not([data-theme=dark]) #portal .main{background:var(--d-foam)}
+html:not([data-theme=dark]) #portal .card,html:not([data-theme=dark]) #portal .kpi{box-shadow:none!important;border:1px solid var(--d-chart)!important;border-radius:14px}
+#portal .btn,#portal .seg button,#portal .icon-btn{border-radius:10px}
+#portal .btn.primary{background:var(--d-signal);border-color:var(--d-signal);color:#fff}
+#portal .btn.primary:hover:not(:disabled){background:#1857c4}
+
+/* ---------- sidebar: the abyss, with the chart showing through ---------- */
+#portal .side{background:var(--d-abyss) url(../assets/depth.svg) 30% 85%/260% auto no-repeat!important;border-right:1px solid rgba(127,182,240,.12)}
+#portal .side .hazard{display:none}
+#portal .side nav a{border-radius:10px;color:#b9c9de}
+#portal .side nav a:hover{background:rgba(127,182,240,.08);color:#fff}
+#portal .side nav a.on,#portal .side nav a[aria-current=page]{background:rgba(79,163,247,.16);color:#fff;box-shadow:inset 3px 0 0 var(--d-lagoon)}
+#portal .side .unit{color:#8fa7c4}
+
+/* ---------- landing: you descend from the surface to the abyss as you scroll ---------- */
+.ld{background:var(--d-abyss)}
+.ld .ld-hero-bg{background:
+  url(../assets/depth.svg) center/cover no-repeat,
+  radial-gradient(80% 70% at 78% 40%,#123d73 0%,#0b2a52 38%,var(--d-abyss) 78%)!important;opacity:1!important}
+.ld .ld-hero-bg::before,.ld .ld-hero-bg::after{display:none!important}
+.ld h1 .ld-name{font-size:clamp(84px,11vw,150px)!important;line-height:.9!important;letter-spacing:0!important;color:#fff}
+.ld h1 .ld-latin{font-family:var(--f-cond);font-weight:600;letter-spacing:.32em!important;color:var(--d-lagoon)!important;font-size:clamp(16px,1.6vw,22px)!important}
+.ld .ld-tag{font-size:clamp(24px,2.6vw,34px)!important;font-weight:600!important;line-height:1.2!important;color:#fff;max-width:24ch;margin-top:14px!important}
+.ld .ld-desc{font-size:17px!important;line-height:1.6!important;color:#c3d3e8!important;max-width:46ch}
+.ld .ld-badge{background:transparent!important;border:1px solid rgba(127,182,240,.35)!important;color:#a9c4e6!important;letter-spacing:0!important;text-transform:none!important;font-size:12.5px!important}
+.ld .ld-note{color:#8fa7c4!important;max-width:52ch}
+.ld .ld-btn.primary{background:var(--d-signal)!important;color:#fff!important;border-color:var(--d-signal)!important;border-radius:12px!important;min-height:48px;padding:0 22px;font-weight:600}
+.ld .ld-btn.primary:hover{background:#1857c4!important}
+.ld .ld-btn.ghost{border-radius:12px!important;border-color:rgba(127,182,240,.4)!important;color:#dbe7f6!important}
+.ld .ld-buoy img{filter:drop-shadow(0 30px 60px rgba(0,0,0,.45))}
+.ld .ld-ripple{border-color:rgba(127,182,240,.35)!important}
+/* shallows → reef → abyss */
+.ld .ld-how{background:var(--d-foam)!important;color:var(--d-reef);box-shadow:0 0 0 100vmax var(--d-foam);clip-path:inset(0 -100vmax)}
+.ld .ld-how h2,.ld .ld-feat h2{font-size:clamp(28px,3vw,40px)!important;font-weight:600;letter-spacing:0;color:inherit}
+.ld .ld-steps li{background:transparent!important;border:0!important;border-top:2px solid var(--d-reef)!important;border-radius:0!important;box-shadow:none!important;padding:18px 4px 0!important}
+.ld .ld-steps li b{font-family:var(--f-cond);font-size:44px!important;font-weight:600;color:var(--d-signal)!important;background:none!important;width:auto!important;height:auto!important;border-radius:0!important;line-height:1;display:block;margin-bottom:10px}
+.ld .ld-steps li h3{color:var(--d-reef)!important;font-size:19px}
+.ld .ld-steps li p{color:var(--d-ink2)!important;line-height:1.6}
+.ld .ld-feat{background:#0f3463!important;color:#e6edf6;box-shadow:0 0 0 100vmax #0f3463;clip-path:inset(0 -100vmax)}
+.ld .ld-cards{gap:0!important}
+.ld .ld-cards article{background:transparent!important;border:0!important;border-left:1px solid rgba(127,182,240,.28)!important;border-radius:0!important;box-shadow:none!important;padding:6px 28px!important}
+.ld .ld-cards article:first-child{border-left:0!important;padding-left:0!important}
+.ld .ld-cards article h3{color:#fff!important}
+.ld .ld-cards article p{color:#b9c9de!important;line-height:1.6}
+.ld .ld-foot{background:var(--d-abyss)!important;color:#8fa7c4!important;border-top:1px solid rgba(127,182,240,.12)}
+@media (max-width:820px){.ld .ld-cards article{border-left:0!important;border-top:1px solid rgba(127,182,240,.28)!important;padding:18px 0!important}}
+[dir=rtl] .ld .ld-cards article{border-left:0!important;border-right:1px solid rgba(127,182,240,.28)!important}
+[dir=rtl] .ld .ld-cards article:first-child{border-right:0!important;padding-right:0!important}
+
+/* ---------- sign-in: the same chart ---------- */
+.ops-login{background:url(../assets/depth.svg) center/cover no-repeat,radial-gradient(120% 90% at 20% 10%,#12305e 0%,var(--d-abyss) 70%)!important}
+
+/* ---------- drone room: deeper water, instrument numerals ---------- */
+.dor{background:var(--d-abyss)!important}
+.dor .dor-viz{background:var(--d-abyss) url(../assets/depth.svg) center/cover no-repeat}
+.dor .dbtn.primary{background:var(--d-signal)!important;border-color:var(--d-signal)!important;color:#fff!important}
+.dor .dbtn.primary:hover:not(:disabled){background:#1857c4!important}
+.dor .g-ico.brand{background:var(--d-signal);color:#fff}
+.dor .tile:not(.danger):not(:disabled):hover{border-color:var(--d-lagoon)}
+.dor .tile.danger{color:#ffb4bd;border-color:rgba(215,38,61,.55);background:rgba(215,38,61,.18)}
+.cc-d b,.ctl-h h2{font-size:18px!important}
+.fl-name b{font-size:15px!important}
+
+/* ---------- reporter app: calm foam, one strong blue action ---------- */
+.phone{--cta:var(--d-signal)}
+.phone .ios-sos{background:var(--d-signal)!important;box-shadow:0 10px 28px rgba(30,107,230,.32)!important}
+.phone .ios-sos:active{background:#1857c4!important}
+.phone .pbtn{background:var(--d-signal)!important}
+.phone .ios-title.tq-brand h1.tq-h{color:var(--d-reef)}
+.phone .ios-ask{background:var(--d-foam) url(../assets/depth.svg) 70% 20%/240% auto no-repeat!important}
+
+body.on-room .ag-fab{display:none!important}
+
+/* ---------- accessibility (WCAG 2.1 AA contrast fixes from the axe scan) ---------- */
+.g-ico[aria-pressed=true]{background:rgba(79,163,247,.25);border-color:var(--d-lagoon);color:#fff}
+#portal .pipeline span.now{background:var(--d-signal)!important;border-color:var(--d-signal)!important;color:#fff!important}
+#portal .badge,#nav-new{color:#fff!important}
+#ag-badge,.ag-badge{background:#c62828!important;color:#fff!important}
+.ol-card code{color:#3b4a60!important}
+#portal .plan-key small,#portal .plan-key .hi small{color:#3f5068!important}
+html[data-theme=dark] #portal .plan-key small{color:#a3b3c8!important}
+
+/* ---------- charts (dataviz method: one validated blue mark, recessive grid, hover readout) ---------- */
+:root{--ch-mark:#1e6be6;--ch-area:rgba(30,107,230,.10);--ch-grid:#e3ebf5;--ch-axis:#4b5d78;--ch-val:#0f2e57;--ch-surf:#fff}
+html[data-theme=dark]{--ch-mark:#3d8fe8;--ch-area:rgba(61,143,232,.14);--ch-grid:rgba(150,180,220,.14);--ch-axis:#94a3b8;--ch-val:#e6edf6;--ch-surf:#0d213f}
+#portal .ch-grid{stroke:var(--ch-grid);stroke-width:1}
+#portal .ch-base{stroke:var(--ch-axis);stroke-opacity:.45;stroke-width:1}
+#portal .ch-axis{fill:var(--ch-axis);font-size:11px;font-family:var(--f-cond)}
+#portal .ch-val{fill:var(--ch-val);font-size:12px;font-weight:600;font-family:var(--f-cond)}
+#portal .ch-line{fill:none;stroke:var(--ch-mark);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#portal .ch-area{fill:var(--ch-area)}
+#portal .ch-dot{fill:var(--ch-mark);stroke:var(--ch-surf);stroke-width:2;opacity:0}
+#portal .ch-dot.last,#portal .ch-dot.ch-hot{opacity:1}
+#portal .ch-hair{stroke:var(--ch-axis);stroke-opacity:.5;stroke-dasharray:3 3}
+#portal .ch-bar{fill:var(--ch-mark)}
+#portal .ch-bar.ch-hot{fill:#1857c4}
+html[data-theme=dark] #portal .ch-bar.ch-hot{fill:#6aaaf0}
+.ch-tip{position:fixed;z-index:99;pointer-events:none;background:#0b1f3a;color:#fff;border-radius:8px;padding:6px 10px;display:flex;flex-direction:column;gap:1px;font-size:12px;box-shadow:0 8px 24px rgba(2,10,28,.3)}
+.ch-tip[hidden]{display:none}.ch-tip b{font-size:13.5px}.ch-tip span{color:#b9c9de}
+#portal .donut-wrap{display:block!important}
+#portal .rb{display:grid;grid-template-columns:minmax(110px,38%) 1fr 34px 40px;align-items:center;gap:10px;padding:7px 0;font-size:13.5px}
+#portal .rb-l{color:var(--d-reef)}html[data-theme=dark] #portal .rb-l{color:#e6edf6}
+#portal .rb-t{height:10px;border-radius:0 4px 4px 0;background:transparent;position:relative}
+#portal .rb-t i{position:absolute;inset:0 auto 0 0;background:var(--ch-mark);border-radius:0 4px 4px 0;min-width:3px}
+#portal .rb b{font-family:var(--f-cond);font-weight:600;text-align:end;color:var(--ch-val)}
+#portal .rb small{color:var(--ch-axis);text-align:end;font-family:var(--f-cond)}
+[dir=rtl] #portal .rb-t i{inset:0 0 0 auto;border-radius:4px 0 0 4px}
+/* dark theme: links and summaries in a lighter blue, status colours lifted for 4.5:1 on navy */
+html[data-theme=dark] #portal .link,html[data-theme=dark] #portal details>summary{color:#7cb8ff!important}
+html[data-theme=dark] #portal .cond b[style*="17784a"]{color:#4ade80!important}
+html[data-theme=dark] #portal .cond b[style*="C8472C"]{color:#ff8a80!important}

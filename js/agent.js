@@ -5,7 +5,7 @@
 {
 const T = window.TAWQ, $ = (id) => document.getElementById(id), esc = T.esc;
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-const A = { list: [], open: false, unread: 0, voice: store('tawq.agent.voice') === '1', log: [], prev: null, simSeen: {}, busy: false, rec: null };
+const A = { said: new Set(), leadT: {}, list: [], open: false, unread: 0, voice: store('tawq.agent.voice') === '1', log: [], prev: null, simSeen: {}, busy: false, rec: null };
 const isAr = () => ((window.TAWQ_PORTAL_UI && window.TAWQ_PORTAL_UI.lang) || document.documentElement.lang || 'en').startsWith('ar');
 const L = (en, ar) => (isAr() ? ar : en);
 const EV = (r) => (T.EVENTS[r.event] || T.EVENTS.other);
@@ -42,7 +42,10 @@ function caseInfo(r) {
   return { id: r.id, status: r.status, priority: r.level, score: r.score, event: EV(r).label, people: r.people, vulnerable: !!r.vulnerable,
     lifejacket: r.flotation, lastSeenMin: mins(r.lastSeenAt || r.createdAt), reportedMin: mins(r.createdAt), place: r.locText || '', lat: r.lat, lon: r.lon,
     locSource: r.locSource, description: r.description || r.summary || '', channel: r.channel, contact: r.contact ? 'yes' : 'no',
-    lastUpdate: last ? `${last.s} · ${last.note || ''} · ${mins(last.t)} min ago` : '', mission: mission(r), plan: planInfo(r), priorityWhy: scoreParts(r) };
+    reporterUpdates: T.leads(r).map((l) => ({ said: l.text, minAgo: mins(l.t), possibleSighting: l.sighting, seenByOperator: l.t <= (r.leadsSeenT || 0) })),
+    lastUpdate: last ? `${last.s} · ${last.note || ''} · ${mins(last.t)} min ago` : '', mission: mission(r), plan: planInfo(r), priorityWhy: scoreParts(r),
+    realScan: r.scan ? { framesAnalysed: r.scan.frames, swimmerDetections: (r.scan.hits || []).map((h) => ({ drone: h.drone, confidence: h.conf, frame: h.frame, minAgo: mins(h.at), confirmedOrRejected: !!(r.sim && (r.sim.acks || []).includes(h.k)), recommendations: h.recs || [] })), lastFrame: r.scan.last || null } : null,
+    droneImage: r.vision ? { analysedMinAgo: mins(r.vision.at), objects: r.vision.counts, swimmers: r.vision.swimmers, pendingReview: r.vision.pending, recommendations: r.vision.recommendations } : null };
 }
 /* ---------- numbers explained + recommendations (used by the voice agent and the text assistant) ---------- */
 function scoreParts(r) {
@@ -76,6 +79,9 @@ function recommend(list) {
   const out = [], act = list.filter(T.ACTIVE).sort((a, b) => b.score - a.score);
   act.forEach((r) => {
     const m = mission(r), pi = planInfo(r), id = r.id;
+    T.unseenLeads(r).forEach((l) => out.push(l.sighting
+      ? { case: id, why: `possible sighting from the reporter: "${l.text}" (${mins(l.t)} min ago)`, do: 'turn the nearest drone camera toward it, ask the reporter for direction and distance, then mark it seen' }
+      : { case: id, why: `new info from the reporter: "${l.text}"`, do: 'read it, update the case and mark it seen' }));
     if (r.status === 'new') out.push({ case: id, why: `new ${r.level} report not confirmed yet`, do: 'confirm it and contact the reporter' });
     if (!r.sim && r.lat != null && (r.level === 'critical' || r.level === 'high')) out.push({ case: id, why: `${r.level} case with no drones in the air`, do: pi && pi.flightsGrounded ? 'drones are grounded by wind/visibility: send a boat or helicopter' : `launch the drone search (${pi ? pi.drones + ' drones, ~' + pi.searchTimeMin + ' min, ' + pi.chanceOfSuccessPct + '% chance' : 'planned'})` });
     if (r.lat == null) out.push({ case: id, why: 'no position yet', do: 'set the last-seen point on the map to plan a search' });
@@ -86,7 +92,7 @@ function recommend(list) {
     if (m && m.done && !m.hit) out.push({ case: id, why: `search finished, ${m.coverage}% covered, nothing found`, do: 'relaunch with the updated drift (the person kept moving) or widen the area' });
     if (pi && pi.hoursSinceLastSeen > 3) out.push({ case: id, why: `${pi.hoursSinceLastSeen} h since last seen, survival window ${pi.survivalTime}`, do: 'escalate: more units, wider area' });
   });
-  const W = (x) => /detected a person/.test(x.why) ? 0 : /no drones in the air/.test(x.why) ? 1 : /new .* not confirmed/.test(x.why) ? 2 : /h since last seen/.test(x.why) ? 3 : /battery/.test(x.why) ? 4 : /low chance/.test(x.why) ? 5 : /search finished/.test(x.why) ? 6 : /no position/.test(x.why) ? 7 : 8;
+  const W = (x) => /detected a person/.test(x.why) ? 0 : /possible sighting/.test(x.why) ? 0.5 : /new info from the reporter/.test(x.why) ? 1.5 : /no drones in the air/.test(x.why) ? 1 : /new .* not confirmed/.test(x.why) ? 2 : /h since last seen/.test(x.why) ? 3 : /battery/.test(x.why) ? 4 : /low chance/.test(x.why) ? 5 : /search finished/.test(x.why) ? 6 : /no position/.test(x.why) ? 7 : 8;
   return out.map((x, k) => [x, k]).sort((a, b) => W(a[0]) - W(b[0]) || a[1] - b[1]).map((x) => x[0]).slice(0, 12);
 }
 function snapshot() {
@@ -169,7 +175,31 @@ function watch(list) {
       if (p && !p.sim && r.sim) { const m = mission(r); update(L(`Drones launched for ${r.id}: ${m ? m.drones.map((d) => d.id).join(', ') + ' from ' + m.base : ''}.`, `تم إطلاق الدرونات لـ ${r.id}: ${m ? m.drones.map((d) => d.id).join('، ') + ' من ' + m.base : ''}.`)); }
     });
   }
+  list.forEach((r) => {
+    const ls = T.leads(r), newest = ls.length ? ls[ls.length - 1].t : 0;
+    if (A.leadT[r.id] == null || !onPortal()) { A.leadT[r.id] = Math.max(A.leadT[r.id] || 0, newest); return; }
+    ls.filter((l) => l.t > A.leadT[r.id] && !A.said.has(r.id + ':' + l.t)).forEach((l) => {
+      A.said.add(r.id + ':' + l.t);
+      update(l.sighting
+        ? L(`Possible sighting on ${r.id}: the reporter says "${l.text}". Point the nearest drone camera that way and ask for direction and distance.`, `رصد محتمل في ${r.id}: المبلّغ يقول "${l.text}". وجّهوا كاميرا أقرب درون لذلك الاتجاه واسألوه عن الاتجاه والمسافة.`)
+        : L(`New info from the reporter on ${r.id}: "${l.text}".`, `معلومة جديدة من المبلّغ في ${r.id}: "${l.text}".`), l.sighting);
+      ackReporter(r, l);
+    });
+    A.leadT[r.id] = Math.max(A.leadT[r.id], newest);
+  });
   A.prev = cur;
+}
+/* the rescuers' assistant answers the reporter in their app, once per message, so they know it reached the team */
+const ACK = {
+  ar: ['وصلت معلومتك لفريق الإنقاذ وأضفناها للبلاغ. شكراً لك.', 'شكراً! أبلغنا فريق الإنقاذ بما تراه وسيوجّهون الدرون للتحقق. إن أمكن: في أي اتجاه تراه، وكم يبعد تقريباً؟ لا تدخل الماء.'],
+  en: ['Your update reached the rescue team and was added to the report. Thank you.', 'Thank you! The rescue team knows what you see and will point a drone at it. If you can: which direction is it, and roughly how far? Please stay out of the water.']
+};
+const onPortal = () => { const p = document.getElementById('portal'); return !!p && !p.hidden; };
+async function ackReporter(r0, l) {
+  if (!onPortal()) return;
+  const r = T.store.get(r0.id); if (!r || (r.ackT || 0) >= l.t || Date.now() - l.t > 10 * 60000) return;
+  const set = ACK[(r.lang || '').startsWith('ar') ? 'ar' : 'en'];
+  try { await T.pushChat(r, 'system', set[l.sighting ? 1 : 0], { ackT: l.t }); } catch (e) { /* offline: the operator can still reply by hand */ }
 }
 function tickMissions() {
   A.list.filter((r) => r.sim && T.ACTIVE(r)).forEach((r) => {
@@ -211,6 +241,18 @@ const OPS_AGENT = 'agent_5501m96cq2tsf4vb6afd4hn7kzcp';
 const findCase = (q) => { q = String(q || '').trim().toUpperCase(); if (!q) return null;
   return A.list.find((r) => r.id.toUpperCase() === q) || A.list.find((r) => r.id.endsWith(q.replace(/\D/g, '').slice(-4))) || null; };
 const runningFor = (id) => (id ? findCase(id) : null) || A.list.find((r) => r.id === (T.portal && T.portal.sel) && r.sim) || A.list.find((r) => r.sim && T.ACTIVE(r));
+/* Actions that change a case or move drones are confirmed by the operator: the assistant reads reports
+   written by the public, so text inside a report must never be able to trigger an action on its own. */
+function opConfirm(title, detail) {
+  return new Promise((res) => {
+    const d = document.createElement('div'); d.className = 'ag-confirm'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = `<div class="ag-cbox"><b></b><p></p><div><button type="button" class="btn" data-a="0"></button><button type="button" class="btn primary" data-a="1"></button></div></div>`;
+    d.querySelector('b').textContent = title; d.querySelector('p').textContent = detail;
+    d.querySelector('[data-a="0"]').textContent = L('Cancel', 'إلغاء'); d.querySelector('[data-a="1"]').textContent = L('Confirm', 'تأكيد');
+    d.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; d.remove(); res(b.dataset.a === '1'); };
+    document.body.appendChild(d); d.querySelector('[data-a="1"]').focus();
+  });
+}
 const TOOLS = {
   get_dashboard: () => JSON.parse(snapshot()),
   get_case: ({ case_id }) => { const r = findCase(case_id); return r ? { ...caseInfo(r), recommendations: recommend([r]) } : { error: 'No case ' + case_id + ' on the dashboard' }; },
@@ -238,6 +280,7 @@ const TOOLS = {
     if (action === 'speed') T.portal.simCtl(r, 'speed', [1, 10, 30, 60].includes(+speed) ? +speed : 10); else T.portal.simCtl(r, action === 'rtb' ? 'rtb' : action);
     return { ok: true, case: r.id, action, speed }; },
   launch_drone_search: async ({ case_id }) => { const r = findCase(case_id); if (!r) return { error: 'No case ' + case_id };
+    if (!(await opConfirm(L(`Launch drones for ${r.id}?`, `إطلاق الدرونات للحالة ${r.id}؟`), L('The assistant asked to launch a drone search.', 'طلب المساعد إطلاق بحث بالدرونات.')))) return { error: 'The operator declined — do not retry unless asked' };
     if (r.sim && T.ACTIVE(r)) return { info: 'Drones are already flying for ' + r.id, mission: mission(r) };
     if (!T.ACTIVE(r)) return { error: r.id + ' is ' + r.status + ', reopen it first' };
     if (location.hash !== '#ops') location.hash = '#ops';
@@ -247,6 +290,7 @@ const TOOLS = {
     return x && x.sim ? { ok: true, case: x.id, drones: x.sim.p.droneIds, base: x.sim.p.baseName } : { error: 'Could not launch (no free drones?)' }; },
   update_case_status: async ({ case_id, status, note }) => { const r = findCase(case_id); if (!r) return { error: 'No case ' + case_id };
     if (!T.STATUSES.includes(status)) return { error: 'Unknown status' };
+    if (!(await opConfirm(L(`Set ${r.id} to "${status}"?`, `تغيير ${r.id} إلى "${status}"؟`), note ? String(note).slice(0, 200) : L('The assistant asked to change the case status.', 'طلب المساعد تغيير حالة البلاغ.')))) return { error: 'The operator declined — do not retry unless asked' };
     await T.pushUpdate(r, { by: 'Ops voice', s: status, note: note || 'Status set by voice' }, { status }); return { ok: true, case: r.id, status }; }
 };
 const V = { conv: null, on: false, mode: 'off', retry: 0 };

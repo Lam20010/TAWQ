@@ -13,7 +13,15 @@ services:
         value: "3.12.7"
       - key: TAWQ_ADMIN_KEY
         generateValue: true
+      - key: TAWQ_OPS_KEY       # rescue-team passcode; Render creates one (see Render > Environment), or set your own
+        generateValue: true
+      - key: GEMINI_API_KEY     # for the AI brief; paste it in Render > Environment
+        sync: false
       - key: ANTHROPIC_API_KEY   # Claude API key for the ops assistant; paste it in Render > Environment
         sync: false
       - key: TAWQ_ION_TOKEN   # Cesium ion token for the Google 3D drone view; paste it in Render > Environment
+        sync: false
+      - key: TAWQ_VISION_URL   # the model backend on your PC through ngrok: https://fraternal-moonlit-rigging.ngrok-free.dev
+        sync: false
+      - key: TAWQ_VISION_KEY   # the backend's TAWQ_API_KEY; paste it in Render > Environment
         sync: false

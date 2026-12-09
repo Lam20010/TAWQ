@@ -1,0 +1,20 @@
+/* TAWQ V4.1 layout rules for both themes: one language at a time, fewer controls, one button system. */
+#portal .nav-ar{display:none!important}
+#portal .deck-act .link-u,#portal .deck-act a[href="#fly"]{display:none}
+#pick-lkp,#portal #chips{display:none!important}
+
+/* button system: same height, radius, weight and spacing everywhere; one filled action per area */
+#portal .btn,#portal .tbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:12px;font-weight:600;font-size:14px;line-height:1;white-space:nowrap;text-decoration:none;transition:background-color .15s,border-color .15s,color .15s;transform:none!important}
+#portal .tbtn{min-height:34px;padding:0 12px;font-weight:500;font-size:13px}
+#portal select.btn{padding-inline-end:28px}
+#portal .btn:disabled,#portal .tbtn:disabled{opacity:.45;cursor:not-allowed}
+#portal .btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+#portal .btnrow .end{margin-inline-start:auto}
+#portal .map-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-inline-start:auto}
+#portal .vis-up .btn{min-width:150px}
+#portal .brief{white-space:pre-wrap;line-height:1.7;padding:12px 14px;margin-top:12px}
+.vis-opts-d{margin:8px 0;font-size:13px}
+.vis-opts-d summary{cursor:pointer;color:var(--mut)}
+.kv .call-btn{display:inline-flex;padding:2px 12px;min-height:26px;margin-inline-start:8px;font-size:12px;background:#0b6bcb;color:#fff;border-color:#0b6bcb;text-decoration:none;border-radius:999px}
+.kv a.btn.call-btn{background:#0b6bcb!important;color:#fff!important;border-color:#0b6bcb!important;min-height:26px!important;padding:2px 14px!important}
+@media (min-width:1101px){.stats-grid>.card:last-child{grid-column:span 2}}

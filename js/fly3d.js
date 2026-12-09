@@ -5,7 +5,7 @@
 {
 const T = window.TAWQ, $ = (id) => document.getElementById(id), esc = T.esc;
 const CDN = 'https://cdn.jsdelivr.net/npm/cesium@1.123.0/Build/Cesium/';
-const DCOL = ['#1f8fd6', '#f0a400', '#e5484d', '#18a56b'];
+const DCOL = ['#4fa3f7', '#9fd0ff', '#1e6be6', '#cfe6ff'];   // one blue family; drones are also named on the map and in the fleet list
 const rad = (d) => d * Math.PI / 180;
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const F = { C: null, viewer: null, loading: null, on: false, r: null, mdl: null, key: '', ents: [], view: 'overview', drone: 0,
@@ -180,7 +180,7 @@ async function sampleHeights() {
       if (Number.isFinite(r[0].height)) F.seaH = r[0].height; F.baseH = Number.isFinite(r[1].height) ? Math.max(F.seaH, r[1].height) : F.seaH; } catch (e) { console.warn(e); }
   } else { const b = await rawAt(p.base[0], p.base[1]); F.baseH = Math.max(0, b ?? 0); }
 }
-function clearMission() { if (!F.viewer) return; F.viewer.trackedEntity = undefined; F.ents.forEach((e) => F.viewer.entities.remove(e)); F.ents = []; F.dropEnts = []; }
+function clearMission() { if (!F.viewer) return; F.viewer.trackedEntity = undefined; F.ents.forEach((e) => F.viewer.entities.remove(e)); F.ents = []; F.dropEnts = []; (F.hitEnts || []).forEach((e) => F.viewer.entities.remove(e)); F.hitEnts = []; F.realKey = null; F.realTarget = null; (F.pinEnts || []).forEach((e) => F.viewer.entities.remove(e)); F.pinEnts = []; F.pinKey = null; }
 async function buildMission(r) {
   const C = F.C, v = F.viewer, add = (o) => { const e = v.entities.add(o); F.ents.push(e); return e; };
   clearMission();
@@ -188,10 +188,11 @@ async function buildMission(r) {
   const m = F.mdl, p = m.p, M = models(), key = F.key;
   await sampleHeights();
   if (F.key !== key) return;
+  F.builtKey = key;
   const lbl = (text, col, far = 6000) => ({ text, font: '600 14px "IBM Plex Sans Arabic", sans-serif', fillColor: C.Color.fromCssColorString(col), outlineColor: C.Color.WHITE, outlineWidth: 4,
     style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, -26), distanceDisplayCondition: new C.DistanceDisplayCondition(0, far), disableDepthTestDistance: 3000 });
   const showTrails = new C.CallbackProperty(() => F.trails, false);
-  add({ polyline: { positions: m.areaCorners.map((xy) => { const [la, lo] = m.toLL(xy); return W(la, lo, F.seaH + 1); }), width: 3, material: C.Color.fromCssColorString('#f0a400') } });
+  add({ polyline: { positions: m.areaCorners.map((xy) => { const [la, lo] = m.toLL(xy); return W(la, lo, F.seaH + 1); }), width: 3, material: C.Color.fromCssColorString('#ffffff') } });
   if (r.lat != null) {
     add({ position: W(r.lat, r.lon, F.seaH + 1), point: { pixelSize: 12, color: C.Color.fromCssColorString('#e5484d'), outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: 3000 }, label: lbl('Last seen · ' + (r.id || ''), '#e5484d', 20000) });
     add({ polyline: { positions: [W(r.lat, r.lon, F.seaH + 1), W(p.datum[0], p.datum[1], F.seaH + 1)], width: 2, material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString('#e5484d') }) } });
@@ -213,6 +214,7 @@ async function buildMission(r) {
   const thermalCol = new C.CallbackProperty(() => (F.thermal ? C.Color.WHITE : C.Color.WHITE), false);
   const thermalMode = new C.CallbackProperty(() => (F.thermal ? C.ColorBlendMode.REPLACE : C.ColorBlendMode.HIGHLIGHT), false);
   m.objs.forEach((ob) => {
+    if (r.sim.real && ob.target) return;   /* real-model mode: the person is only where the real model saw them */
     const pos = new C.CallbackProperty(() => { const [la, lo] = m.toLL(m.objAt(ob, simT())); return W(la, lo, F.seaH + (ob.cls === 'swimmer' ? 0.08 : 0.02)); }, false);
     const uri = ob.cls === 'boat' ? M.boat : ob.cls === 'jetski' ? M.jetski : ob.cls === 'buoy' ? M.buoy : ob.vest ? M.swimVest : M.swim;
     const hdg = rad((ob.hdg || 30) - 90), warm = ob.cls === 'swimmer';
@@ -228,6 +230,7 @@ async function buildMission(r) {
       label: lbl(`Person detected · ${hit.drone} · conf ${hit.conf.toFixed(2)}`, '#18a56b', 8000) });
   }
   F.drone = Math.min(F.drone, m.drones.length - 1);
+  syncReal();
   panels(true); setView(F.view, true);
   if (F.pendingCtl) applyCtl();
 }
@@ -249,7 +252,7 @@ function setView(v, fly) {
   vw.scene.screenSpaceCameraController.enableInputs = v !== 'cam' && v !== 'top';
   $('fly-hud').hidden = v !== 'cam' && v !== 'top';
   const help = $('fly-help'); help.textContent = HELP[v]; help.hidden = false; clearTimeout(F.helpT); F.helpT = setTimeout(() => { help.hidden = true; }, 4500);
-  if (v === 'follow' && d && d._ent) { vw.trackedEntity = F.track && F.targetEnt ? F.targetEnt : d._ent; }
+  if (v === 'follow' && d && d._ent) { const tgt = F.realTarget || F.targetEnt; vw.trackedEntity = F.track && tgt ? tgt : d._ent; }
   if (v === 'cam') { F.look.yaw = 0; F.look.pitch = -45; F.look.fov = 60; }
   if (v === 'overview' && F.mdl) overview(fly ? 2.5 : 1.5);
 }
@@ -274,6 +277,19 @@ function lookControls() {
   const C = F.C, h = new C.ScreenSpaceEventHandler(F.viewer.scene.canvas); let drag = null;
   h.setInputAction((e) => { drag = { x: e.position.x, y: e.position.y }; }, C.ScreenSpaceEventType.LEFT_DOWN);
   h.setInputAction(() => { drag = null; }, C.ScreenSpaceEventType.LEFT_UP);
+  /* "Pick on map" for an uploaded image: one click on the globe sets where it was taken */
+  h.setInputAction((e) => {
+    if (!F.picking) return;
+    const sc = F.viewer.scene; let cart = null;
+    try { if (sc.pickPositionSupported) cart = sc.pickPosition(e.position); } catch (er) { cart = null; }
+    if (!cart) cart = F.viewer.camera.pickEllipsoid(e.position, sc.globe.ellipsoid);
+    if (!cart) return;
+    const g = C.Cartographic.fromCartesian(cart), la = C.Math.toDegrees(g.latitude), lo = C.Math.toDegrees(g.longitude);
+    F.picking = false; sc.canvas.style.cursor = '';
+    const b = $('fly-up-pick'); if (b) { b.setAttribute('aria-pressed', 'false'); b.textContent = 'Pick on map'; }
+    const i = $('fly-up-loc'); if (i) i.value = la.toFixed(6) + ', ' + lo.toFixed(6);
+    const src = $('fly-up-src'); if (src) src.textContent = 'Location picked on the map.';
+  }, C.ScreenSpaceEventType.LEFT_CLICK);
   h.setInputAction((e) => {
     if (!drag || F.view !== 'cam') return;
     F.look.yaw += (e.endPosition.x - drag.x) * 0.25; F.look.pitch = Math.max(-90, Math.min(20, F.look.pitch - (e.endPosition.y - drag.y) * 0.25));
@@ -322,7 +338,195 @@ function overlayTick() {
       el.innerHTML = `<i>${target ? 'PERSON ' : ''}${esc(ob.cls)} ${e.conf.toFixed(2)}</i>`;
     }
   }
+  if (F.det && F.r && F.r.scan) {
+    const W2 = toWin(), rect = F.viewer.scene.canvas.getBoundingClientRect(), host = box.getBoundingClientRect();
+    for (const h of F.r.scan.hits || []) {
+      if (h.t > t) continue;
+      const [la, lo] = m.toLL(h.xy), wp = W(la, lo, F.seaH + 0.4), dist = C.Cartesian3.distance(wp, cam.positionWC);
+      if (dist > 3000) continue;
+      const to = C.Cartesian3.subtract(wp, cam.positionWC, new C.Cartesian3()); if (C.Cartesian3.dot(to, cam.direction) <= 0) continue;
+      const sc = W2(F.viewer.scene, wp); if (!sc) continue;
+      const fovK = 60 / (F.view === 'cam' ? F.look.fov : 60), sz = Math.max(16, (1300 / dist) * fovK), x = sc.x + rect.left - host.left, y = sc.y + rect.top - host.top;
+      const el = F.boxes[used] || (F.boxes[used] = box.appendChild(document.createElement('div'))); used++;
+      el.className = 'fly-box hit real'; el.hidden = false;
+      el.style.cssText = `left:${x - sz / 2}px;top:${y - sz / 2}px;width:${sz}px;height:${sz}px`;
+      el.innerHTML = `<i>PERSON swimmer ${(+h.conf).toFixed(2)} · REAL</i>`;
+    }
+  }
   for (let i = used; i < F.boxes.length; i++) F.boxes[i].hidden = true;
+}
+
+/* ---------- real model (YOLO on the drones' camera frames, run by vision.js) ---------- */
+const PIN_COL = { swimmer: '#ff9466', boat: '#a6e06a', jetski: '#c7a2ff', lifesaving_appliances: '#ffd84d', buoy: '#ff86c0', person: '#66d9e8' };
+/* smooth, eased camera move that ends looking down at the object from about 120 m */
+function focusPin(pn) {
+  const C = F.C; if (!C || !F.viewer) return;
+  setView('free');
+  const tgt = W(pn.lat, pn.lon, F.seaH + 1), d = F.mdl && F.mdl.drones[F.drone];
+  const hdg = d ? rad(droneState(d, simT()).hdg) : F.viewer.camera.heading;
+  F.viewer.camera.flyToBoundingSphere(new C.BoundingSphere(tgt, 8), { offset: new C.HeadingPitchRange(hdg, rad(-38), 120), duration: 2.4, easingFunction: C.EasingFunction.QUADRATIC_IN_OUT });
+  T.toast(`${pn.cls} ${(+pn.conf).toFixed(2)} · ${pn.lat.toFixed(5)}, ${pn.lon.toFixed(5)}`);
+}
+/* where the uploaded image was taken: typed "lat, lon", a place name, a map pick, or the drone's current pose */
+async function imageLocation(r) {
+  const V = window.TAWQ_VISION, q = ($('fly-up-loc') && $('fly-up-loc').value || '').trim();
+  const alt = T.clamp(+($('fly-up-alt') && $('fly-up-alt').value) || 50, 5, 500), hdg = ((+($('fly-up-hdg') && $('fly-up-hdg').value) || 0) % 360 + 360) % 360;
+  const fw = Math.round(2 * alt * Math.tan(rad(HFOV / 2)));   // ground width the camera sees at this altitude
+  if (q) {
+    const m = q.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)/);
+    if (m) { const la = +m[1], lo = +m[2]; if (Math.abs(la) <= 90 && Math.abs(lo) <= 180) return { drone: 'Uploaded image', lat: la, lon: lo, hdg, fw, given: true }; }
+    const hit = (await T.searchPlaces(q))[0];
+    if (hit) return { drone: 'Uploaded image', lat: hit.la, lon: hit.lo, hdg, fw, given: true, place: hit.name };
+    return { error: `Could not find "${q}". Type it as "lat, lon" (e.g. 25.0412, 37.2290) or pick it on the map.` };
+  }
+  const ctx = V.missionCtx(T.store.get(r.id) || r, F.drone);
+  return ctx || { error: 'No drone is flying for this case. Type where the image was taken, or pick it on the map.' };
+}
+const HFOV = 73.7;   // typical drone camera horizontal field of view (24 mm equivalent)
+async function uploadFrame(r) {
+  const V = window.TAWQ_VISION, f = $('fly-up-file') && $('fly-up-file').files[0];
+  F.upErr = '';
+  if (!V) return;
+  if (!f) { F.upErr = 'Choose a drone image first.'; syncReal(); return; }
+  const ctx = await imageLocation(r);
+  if (ctx.error) { F.upErr = ctx.error; syncReal(); return; }
+  const job = V.analyze(T.store.get(r.id) || r, f, ctx, { frame: { lat: ctx.lat, lon: ctx.lon, hdg: ctx.hdg, fw: ctx.fw, given: !!ctx.given } });
+  syncReal();
+  const out = await job;
+  syncReal();
+  if (!out.ok) { F.upErr = out.error || 'Detection failed.'; syncReal(); return; }
+  const pins = (out.pins || []).slice().sort((a, b) => (b.cls === 'swimmer') - (a.cls === 'swimmer') || b.conf - a.conf);
+  const best = pins.find((p) => ['swimmer', 'person'].includes(p.cls) && p.conf >= 0.25) || pins[0] || null;
+  const move = ctx.given && $('fly-up-move') && $('fly-up-move').checked;
+  if (move) {
+    const at = best || { lat: ctx.lat, lon: ctx.lon }, cur = T.store.get(r.id) || r;
+    const lat = +at.lat.toFixed(5), lon = +at.lon.toFixed(5), rad_ = Math.max(50, Math.round(ctx.fw / 2));
+    await T.pushUpdate(cur, { by: 'system', s: cur.status, note: best ? `Search area moved to ${best.cls} ${best.conf.toFixed(2)} found in an uploaded image at ${lat.toFixed(5)}, ${lon.toFixed(5)}` : `Search area moved to where the uploaded image was taken (${lat.toFixed(5)}, ${lon.toFixed(5)}) — nothing detected in it` },
+      { lat, lon, locSource: 'image', locRadiusM: rad_, lastSeenAt: Date.now() });
+    if (T.ACTIVE(cur) && window.TAWQ_REPLAN) { try { await window.TAWQ_REPLAN(r.id); } catch (e) { console.warn(e); } }
+  }
+  /* fly there: first the whole image footprint, then down to the best object */
+  F.flyQueue = { lat: ctx.lat, lon: ctx.lon, fw: ctx.fw, hdg: ctx.hdg, pin: best, at: Date.now() };
+  setTimeout(runFlyQueue, move ? 1600 : 300);
+  if (!pins.length) T.toast('The model found nothing in this image. That does not prove nobody is there.');
+}
+function runFlyQueue() {
+  const q = F.flyQueue, C = F.C; if (!q || !C || !F.viewer) return;
+  if (F.builtKey !== F.key) { if (Date.now() - q.at < 15000) setTimeout(runFlyQueue, 500); return; }
+  F.flyQueue = null; setView('free');
+  const ctr = W(q.lat, q.lon, F.seaH + 1);
+  F.viewer.camera.flyToBoundingSphere(new C.BoundingSphere(ctr, q.fw), { offset: new C.HeadingPitchRange(rad(q.hdg), rad(-50), q.fw * 2.6), duration: 2.6, easingFunction: C.EasingFunction.QUADRATIC_IN_OUT,
+    complete: () => { if (q.pin) setTimeout(() => focusPin(q.pin), 500); } });
+}
+/* GPS, altitude and heading from a drone photo (EXIF GPS + DJI XMP), without any library */
+async function readPhotoGeo(file) {
+  try {
+    const buf = await file.slice(0, 256 * 1024).arrayBuffer(), dv = new DataView(buf), out = {};
+    const txt = new TextDecoder('latin1').decode(new Uint8Array(buf));
+    const xmp = (k) => { const m = txt.match(new RegExp(k + '\\s*=\\s*"([+-]?[\\d.]+)"')) || txt.match(new RegExp('<' + k + '>([+-]?[\\d.]+)<')); return m ? +m[1] : null; };
+    const ra = xmp('drone-dji:RelativeAltitude'), yaw = xmp('drone-dji:GimbalYawDegree') ?? xmp('drone-dji:FlightYawDegree');
+    if (ra != null) out.alt = ra; if (yaw != null) out.hdg = yaw;
+    const xla = xmp('drone-dji:GpsLatitude') ?? xmp('drone-dji:Latitude'), xlo = xmp('drone-dji:GpsLongitude') ?? xmp('drone-dji:Longitude') ?? xmp('drone-dji:GpsLongtitude');
+    if (xla != null && xlo != null) { out.lat = xla; out.lon = xlo; }
+    if (dv.getUint16(0) !== 0xFFD8) return out.lat != null ? out : null;
+    let o = 2;
+    while (o < dv.byteLength - 4) {
+      const mk = dv.getUint16(o), len = dv.getUint16(o + 2);
+      if (mk === 0xFFE1 && dv.getUint32(o + 4) === 0x45786966) {
+        const t = o + 10, le = dv.getUint16(t) === 0x4949, u16 = (p) => dv.getUint16(p, le), u32 = (p) => dv.getUint32(p, le);
+        const ifd = (p) => { const n = u16(p), e = {}; for (let k = 0; k < n; k++) { const q = p + 2 + k * 12; e[u16(q)] = { type: u16(q + 2), count: u32(q + 4), val: q + 8 }; } return e; };
+        const rat = (p) => u32(p) / (u32(p + 4) || 1), off = (en) => t + u32(en.val);
+        const i0 = ifd(t + u32(t + 4)), g = i0[0x8825];
+        if (g) {
+          const gi = ifd(t + u32(g.val)), dms = (en) => { const p = off(en); return rat(p) + rat(p + 8) / 60 + rat(p + 16) / 3600; };
+          const ref = (en) => en ? String.fromCharCode(dv.getUint8(en.val)) : '';
+          if (gi[2] && gi[4]) { out.lat = dms(gi[2]) * (ref(gi[1]) === 'S' ? -1 : 1); out.lon = dms(gi[4]) * (ref(gi[3]) === 'W' ? -1 : 1); }
+          if (out.hdg == null && gi[17]) out.hdg = rat(off(gi[17]));
+        }
+        break;
+      }
+      if (mk === 0xFFDA) break; o += 2 + len;
+    }
+    return out.lat != null || out.alt != null ? out : null;
+  } catch (e) { return null; }
+}
+function syncReal() {
+  const r = F.r, C = F.C, box = $('fly-real');
+  if (!r || !F.mdl || !C || F.builtKey !== F.key) { if (box && !r) box.hidden = true; return; }
+  const sc = r.scan || null, hits = (sc && sc.hits) || [], acks = (r.sim && r.sim.acks) || [];
+  /* 3D markers where the real model saw a swimmer */
+  const key = r.id + '|' + hits.map((h) => h.k + (acks.includes(h.k) ? '+' : '')).join(',');
+  if (key !== F.realKey) {
+    F.realKey = key; (F.hitEnts || []).forEach((e) => F.viewer.entities.remove(e)); F.hitEnts = []; F.realTarget = null;
+    hits.forEach((h) => {
+      const [la, lo] = F.mdl.toLL(h.xy), ok = acks.includes(h.k);
+      const e = F.viewer.entities.add({ position: W(la, lo, F.seaH + 0.3), show: new C.CallbackProperty(() => simT() >= h.t, false),
+        ellipse: { semiMinorAxis: 12, semiMajorAxis: 12, height: F.seaH + 0.3, fill: false, outline: true, outlineColor: C.Color.fromCssColorString(ok ? '#1f8fd6' : '#18a56b'), outlineWidth: 3 },
+        label: { text: `Real model · swimmer ${(+h.conf).toFixed(2)} · ${h.drone}${ok ? ' · reviewed' : ''}`, font: '600 14px "IBM Plex Sans Arabic", sans-serif', fillColor: C.Color.fromCssColorString(ok ? '#1f8fd6' : '#18a56b'),
+          outlineColor: C.Color.WHITE, outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, -26), distanceDisplayCondition: new C.DistanceDisplayCondition(0, 12000), disableDepthTestDistance: 3000 } });
+      F.hitEnts.push(e); F.realTarget = e;
+    });
+  }
+  /* objects found in an uploaded drone image, pinned where they are on the water */
+  const vis = r.vision, pins = (vis && vis.pins) || [];
+  const pkey = r.id + '|' + (vis ? vis.rid : '') + '|' + pins.length + '|' + (vis && vis.frame ? vis.frame.lat + ',' + vis.frame.lon : '');
+  if (pkey !== F.pinKey) {
+    F.pinKey = pkey; (F.pinEnts || []).forEach((e) => F.viewer.entities.remove(e)); F.pinEnts = [];
+    pins.forEach((pn) => {
+      const col = C.Color.fromCssColorString(PIN_COL[pn.cls] || '#66d9e8');
+      const base = W(pn.lat, pn.lon, F.seaH + 0.3), top = W(pn.lat, pn.lon, F.seaH + 22);
+      F.pinEnts.push(F.viewer.entities.add({ position: base, ellipse: { semiMinorAxis: 7, semiMajorAxis: 7, height: F.seaH + 0.3, fill: true, material: col.withAlpha(0.25), outline: true, outlineColor: col, outlineWidth: 3 } }));
+      F.pinEnts.push(F.viewer.entities.add({ polyline: { positions: [base, top], width: 2, material: col } }));
+      F.pinEnts.push(F.viewer.entities.add({ position: top, point: { pixelSize: 9, color: col, outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: 4000 },
+        label: { text: `${pn.cls} ${(+pn.conf).toFixed(2)}`, font: '600 14px "IBM Plex Sans Arabic", sans-serif', fillColor: C.Color.WHITE, showBackground: true, backgroundColor: col.withAlpha(0.85),
+          pixelOffset: new C.Cartesian2(0, -18), distanceDisplayCondition: new C.DistanceDisplayCondition(0, 9000), disableDepthTestDistance: 4000 } }));
+    });
+    const fr = vis && vis.frame;
+    if (fr && fr.lat != null) {
+      const fh = fr.fw * 0.75, h = rad(fr.hdg || 0), c = (rx, fy) => { const e = rx * Math.cos(h) + fy * Math.sin(h), n = -rx * Math.sin(h) + fy * Math.cos(h); return W(fr.lat + n / 111320, fr.lon + e / (111320 * Math.cos(rad(fr.lat))), F.seaH + 1); };
+      const ring = [c(-fr.fw / 2, fh / 2), c(fr.fw / 2, fh / 2), c(fr.fw / 2, -fh / 2), c(-fr.fw / 2, -fh / 2), c(-fr.fw / 2, fh / 2)];
+      F.pinEnts.push(F.viewer.entities.add({ polyline: { positions: ring, width: 2.5, material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString('#ffffff') }), clampToGround: false } }));
+      F.pinEnts.push(F.viewer.entities.add({ position: c(0, fh / 2), label: { text: 'Uploaded image footprint', font: '600 13px "IBM Plex Sans Arabic", sans-serif', fillColor: C.Color.WHITE, showBackground: true, backgroundColor: C.Color.fromCssColorString('#0b1f3a').withAlpha(0.8), pixelOffset: new C.Cartesian2(0, -12), distanceDisplayCondition: new C.DistanceDisplayCondition(0, 6000), disableDepthTestDistance: 4000 } }));
+    }
+  }
+  /* picture-in-picture: the latest real frame with the model's boxes (top), image upload (bottom, built once so a chosen file is kept) */
+  if (!box) return;
+  const V = window.TAWQ_VISION, on = V && V.scanning(r.id);
+  box.hidden = false;
+  if (!box.dataset.init) {
+    box.dataset.init = '1';
+    box.innerHTML = `<div id="fly-real-dyn"></div>
+      <div class="fr-up"><b>Analyse a drone image</b><p class="fr-meta" id="fly-up-who"></p>
+        <input type="file" id="fly-up-file" accept="image/jpeg,image/png" aria-label="Drone image">
+        <div class="fr-loc"><label for="fly-up-loc">Where was it taken?</label>
+          <div class="fr-row"><input id="fly-up-loc" type="text" dir="ltr" placeholder="lat, lon — or a place name" autocomplete="off"><button type="button" class="btn" id="fly-up-pick" aria-pressed="false">Pick on map</button></div>
+          <div class="fr-row fr-two"><label>Altitude <input id="fly-up-alt" type="number" min="5" max="500" step="5" value="50"> m</label><label>Heading <input id="fly-up-hdg" type="number" min="0" max="359" step="5" value="0">°</label></div>
+          <p class="fr-meta" id="fly-up-src">Empty = the drone's current position. Photo GPS is read automatically.</p>
+          <label class="fr-chk"><input type="checkbox" id="fly-up-move" checked> Move the search area to what is found</label></div>
+        <button type="button" class="btn primary" id="fly-up-btn">Analyse image</button>
+        <p class="fr-err" id="fly-up-err" hidden></p><ul class="fr-pins" id="fly-up-pins"></ul></div>`;
+    $('fly-up-btn').onclick = () => F.r && uploadFrame(F.r);
+    $('fly-up-file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const g = await readPhotoGeo(f); const src = $('fly-up-src');
+      if (g && g.lat != null) { $('fly-up-loc').value = g.lat.toFixed(6) + ', ' + g.lon.toFixed(6); if (g.alt) $('fly-up-alt').value = Math.round(g.alt); if (g.hdg != null) $('fly-up-hdg').value = Math.round(((g.hdg % 360) + 360) % 360); src.textContent = 'Location read from the photo GPS' + (g.alt ? ' · altitude' : '') + (g.hdg != null ? ' · heading' : '') + '.'; }
+      else src.textContent = 'This photo has no GPS. Type the location, pick it on the map, or leave empty for the drone position.'; };
+    $('fly-up-pick').onclick = () => { F.picking = !F.picking; $('fly-up-pick').setAttribute('aria-pressed', F.picking); $('fly-up-pick').textContent = F.picking ? 'Click the map…' : 'Pick on map'; F.viewer.scene.canvas.style.cursor = F.picking ? 'crosshair' : ''; };
+    $('fly-up-pins').onclick = (e) => { const b = e.target.closest('[data-pin]'); if (!b || !F.r) return; const cur = T.store.get(F.r.id) || F.r; const pn = ((cur.vision && cur.vision.pins) || []).find((x) => x.id === b.dataset.pin); if (pn) focusPin(pn); };
+    $('fly-real-dyn').onclick = (e) => { if (!e.target.closest('#fly-real-btn') || !V || !F.r) return; e.target.disabled = true; if (V.scanning(F.r.id)) V.stopScan(F.r.id); else V.startScan(T.store.get(F.r.id) || F.r); };
+  }
+  const last = sc && sc.last;
+  if (last && last.rid !== F.realRid && V) { F.realRid = last.rid; V.blobUrl('api/vision/review-image/' + last.rid, F.realImg).then((u) => { F.realImg = u; const im = $('fly-real-img'); if (im) im.src = u; }); }
+  const html = `<h3>Real camera · YOLO <small>${on ? '<span class="dot"></span>scanning' : r.sim.real ? 'real mode' : 'off'}</small></h3>
+    ${last ? `<img id="fly-real-img" alt="Latest drone frame with model detections" ${F.realImg ? `src="${F.realImg}"` : ''}><p class="fr-meta">${esc(last.drone)} · ${esc(last.frame)} · ${Object.entries(last.counts || {}).filter(([, n]) => n > 0).map(([k, n]) => n + ' ' + esc(k)).join(', ') || 'nothing detected'}</p>` : ''}
+    <p class="fr-meta"><b>${(sc && sc.frames) || 0}</b> frames · <b>${hits.length}</b> swimmer hit${hits.length === 1 ? '' : 's'}</p>
+    <button type="button" class="btn" id="fly-real-btn" ${!on && r.status !== 'searching' ? 'disabled' : ''}>${on ? 'Stop real scan' : r.sim.real ? 'Resume real scan' : 'Start real scan'}</button>`;
+  const dyn = $('fly-real-dyn');
+  if (dyn.dataset.h !== html) { dyn.dataset.h = html; dyn.innerHTML = html; }
+  const d = F.mdl.drones[F.drone], busy = V && V.busy(r.id);
+  $('fly-up-who').textContent = 'YOLO finds objects, pins them on the map and flies the camera there.';
+  const ub = $('fly-up-btn'); ub.disabled = !!busy; ub.textContent = busy ? 'Analysing…' : 'Analyse image';
+  const er = $('fly-up-err'); er.hidden = !F.upErr; er.textContent = F.upErr || '';
+  const ph = pins.slice().sort((a, b) => (b.cls === 'swimmer') - (a.cls === 'swimmer') || b.conf - a.conf).map((pn) => `<li><button type="button" data-pin="${esc(pn.id)}"><i style="background:${PIN_COL[pn.cls] || '#66d9e8'}"></i>${esc(pn.cls)}<span>${(+pn.conf).toFixed(2)}</span></button></li>`).join('');
+  const pl = $('fly-up-pins'); if (pl.dataset.h !== ph) { pl.dataset.h = ph; pl.innerHTML = ph; }
 }
 
 /* ---------- panels ---------- */
@@ -386,7 +590,7 @@ function chart(t) {
   const nowX = 8 + (w - 16) * Math.min(1, t / m.end), nowY = h - 18 - (h - 34) * cov(t), path = (a) => a.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('');
   const past = pts.filter((q) => q[0] <= nowX).concat([[nowX, nowY]]), fut = [[nowX, nowY]].concat(pts.filter((q) => q[0] > nowX));
   el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-label="Search coverage over time"><text x="10" y="14" font-size="10" fill="#55728d" font-family="IBM Plex Sans Arabic">SEARCH COVERAGE ${Math.round(cov(t) * 100)}%</text>
-    <path d="${path(past)}" fill="none" stroke="#f0a400" stroke-width="2"/><path d="${path(fut)}" fill="none" stroke="#f0a400" stroke-width="1.4" stroke-dasharray="3 3" opacity=".55"/>
+    <path d="${path(past)}" fill="none" stroke="#1e6be6" stroke-width="2"/><path d="${path(fut)}" fill="none" stroke="#1e6be6" stroke-width="1.4" stroke-dasharray="3 3" opacity=".55"/>
     <line x1="${nowX}" x2="${nowX}" y1="16" y2="${h - 16}" stroke="#f0a400" stroke-dasharray="2 3"/><circle cx="${nowX}" cy="${nowY}" r="5" fill="#fff" stroke="#f0a400" stroke-width="2.5"/>
     <text x="10" y="${h - 4}" font-size="10" fill="#55728d">T+0</text><text x="${w - 10}" y="${h - 4}" font-size="10" fill="#55728d" text-anchor="end">T+${T.fmtDur(m.end)}</text></svg>`;
 }
@@ -423,7 +627,7 @@ function action(name) {
   const C = F.C, sc = F.viewer && F.viewer.scene; if (!sc || !F.mdl) return;
   const t = simT(), d = F.mdl.drones[F.drone];
   if (name === 'track') {
-    if (!F.mdl.firstHit || t < F.mdl.firstHit.t) { T.toast('No person detected yet, keep searching'); return; }
+    if (!F.realTarget && (!F.mdl.firstHit || t < F.mdl.firstHit.t)) { T.toast('No person detected yet, keep searching'); return; }
     F.track = !F.track; tile('track', F.track); setView('follow');
   } else if (name === 'drop') {
     const s = droneState(d, t); if (s.mode === 'landed') { T.toast(d.id + ' is on the ground'); return; }
@@ -495,8 +699,8 @@ window.TAWQ_FLY = {
     fillCases();
     if (!want) { clearMission(); F.r = null; F.mdl = null; $('fly-empty').hidden = false; return; }
     $('fly-empty').hidden = true;
-    if (force || !F.r || want.id + ':' + want.sim.seed !== F.key || JSON.stringify(want.sim.p) !== JSON.stringify(F.r.sim.p)) { buildMission(want); return; }
-    F.r = want; panels(false);
+    if (force || !F.r || want.id + ':' + want.sim.seed !== F.key || JSON.stringify(want.sim.p) !== JSON.stringify(F.r.sim.p) || !!want.sim.real !== !!F.r.sim.real) { buildMission(want); return; }
+    F.r = want; syncReal(); panels(false);
   }
 };
 window.addEventListener('DOMContentLoaded', () => {
