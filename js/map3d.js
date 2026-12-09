@@ -14,7 +14,7 @@ T.makeMap = (container, opts = {}) => {
   const st = T.MapStyles[opts.theme || 'dark'];
   const imgSet = opts.imagery === 'natural' ? 'sat' : opts.imagery === 'night' ? 'night' : (opts.theme === 'light' ? 'sat' : 'night');
   const map = new maplibregl.Map({
-    container, attributionControl: false, maxBounds: [[28, 8], [62, 36]], minZoom: 3.6, maxZoom: 16.5,
+    container, attributionControl: false, maxBounds: [[28, 8], [62, 36]], minZoom: 3.6, maxZoom: opts.real ? 18.5 : 16.5,
     center: opts.center || [45.2, 23.9], zoom: opts.zoom || 4.6, pitch: opts.pitch ?? 0, bearing: opts.bearing ?? 0, maxPitch: 78,
     dragRotate: opts.rotate !== false, pitchWithRotate: opts.rotate !== false, touchPitch: opts.rotate !== false, cooperativeGestures: false,
     style: {
@@ -22,21 +22,27 @@ T.makeMap = (container, opts = {}) => {
       sources: {
         img: { type: 'raster', tiles: [BASE + 'tiles/' + imgSet + '/{z}/{x}/{y}.jpg'], tileSize: 256, minzoom: 3, maxzoom: 7, bounds: [BOUNDS[0][0], BOUNDS[0][1], BOUNDS[1][0], BOUNDS[1][1]] },
         dem: { type: 'raster-dem', tiles: [BASE + 'dem/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 3, maxzoom: 6, encoding: 'mapbox', bounds: [BOUNDS[0][0], BOUNDS[0][1], BOUNDS[1][0], BOUNDS[1][1]] },
+        ...(opts.real ? {
+          esri: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 },
+          esriLbl: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 }
+        } : {}),
         hs: { type: 'raster-dem', tiles: [BASE + 'dem/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 3, maxzoom: 6, encoding: 'mapbox', bounds: [BOUNDS[0][0], BOUNDS[0][1], BOUNDS[1][0], BOUNDS[1][1]] }
       },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': st.bg } },
         { id: 'img', type: 'raster', source: 'img', paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' } },
-        { id: 'hill', type: 'hillshade', source: 'hs', paint: { 'hillshade-exaggeration': opts.theme === 'light' ? 0.25 : 0.35, 'hillshade-shadow-color': '#061826', 'hillshade-highlight-color': opts.theme === 'light' ? '#ffffff' : '#58C9F3', 'hillshade-accent-color': '#1C4E75' } }
+        { id: 'hill', type: 'hillshade', source: 'hs', paint: { 'hillshade-exaggeration': opts.theme === 'light' ? 0.25 : 0.35, 'hillshade-shadow-color': '#061826', 'hillshade-highlight-color': opts.theme === 'light' ? '#ffffff' : '#58C9F3', 'hillshade-accent-color': '#1C4E75' } },
+        ...(opts.real ? [{ id: 'esri', type: 'raster', source: 'esri', paint: { 'raster-fade-duration': 150 } }, { id: 'esriLbl', type: 'raster', source: 'esriLbl', paint: { 'raster-fade-duration': 150 } }] : [])
       ]
     }
   });
-  if (opts.attrib !== false) map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Imagery: Natural Earth · Terrain: NOAA ETOPO · Coast © OpenStreetMap contributors · Places: Natural Earth, GeoNames' }), 'bottom-right');
+  if (opts.attrib !== false) map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: opts.real ? 'Imagery & labels © Esri, Maxar, Earthstar Geographics, GIS User Community' : 'Imagery: Natural Earth · Terrain: NOAA ETOPO · Coast © OpenStreetMap contributors · Places: Natural Earth, GeoNames' }), 'bottom-right');
   if (opts.nav !== false) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showCompass: true }), opts.navPos || 'top-left');
   if (opts.scale !== false) map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
   map.on('load', async () => {
     try { map.setSky({ 'sky-color': st.sky, 'horizon-color': st.horizon, 'fog-color': st.bg, 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.4 }); } catch (e) { /* older engines */ }
     if (opts.terrain) T.setTerrain(map, true);
+    if (opts.real) { map.fire('tawq:ready'); return; }
     const [coast, borders, prov, roads, land] = await Promise.all(['coast', 'borders', 'provinces', 'roads', 'land'].map(loadJSON));
     if (!map.getStyle()) return;
     if (land) { map.addSource('land', { type: 'geojson', data: land, tolerance: 0.25 }); map.addLayer({ id: 'land', type: 'fill', source: 'land', minzoom: 7.5, paint: { 'fill-color': st.land, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7.5, 0, 9, opts.theme === 'light' ? 0.9 : 0.85] } }); }

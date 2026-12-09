@@ -1,0 +1,93 @@
+/* TAWQ V4.1 design for the rescue portal (dark mode, the default).
+   Brand: Abyss Navy #071428 · Deep Ocean #0b1f3a · Marine Teal #0b6bcb · Foam #f4f7fc · Rescue Orange #2563eb.
+   Loaded last, only in dark mode, on top of tawq-deck.css / tawq-pro.css (generated dark versions of the light sheets). */
+:root{
+  --navy:#071428; --navy2:#040c1c; --blue:#2563eb; --blue2:#1d4ed8; --bluebg:rgba(37,99,235,.12); --bluebd:rgba(37,99,235,.38); --logoy:#2563eb;
+  --ink:#e6eef0; --mut:#94a3b8; --mut2:#8193ad; --line:rgba(150,180,220,.16); --line2:rgba(150,180,220,.10); --soft:#10284d; --paper:#071428; --white:#0b1f3a;
+  --red:#ff8a80; --redfg:#f08a84; --redbg:rgba(229,83,75,.14); --redbd:rgba(229,83,75,.45);
+  --amb:#e3a33b; --ambbg:rgba(227,163,59,.14); --ambbd:rgba(227,163,59,.45); --grn:#3fb68b; --grnbg:rgba(63,182,139,.14); --grnbd:rgba(63,182,139,.45);
+  --yel:#2563eb; --yellow:#e3a33b; --coral:#ff8a80; --ok:#3fb68b; --sky:#94a3b8;
+  --panel:#0b1f3a; --panel2:#0d213f; --deep:#081833; --steel:#15305e; --teal:#2563eb; --surf:#3b9cff; --mist:#c7d3e3; --abyss:#071428;
+  --tide:#3b9cff; --flare:#2563eb; --flare2:#4f8ff5;
+  --disp:"IBM Plex Sans Arabic","Inter",system-ui,sans-serif;
+  --body:"IBM Plex Sans Arabic","Inter","Segoe UI",system-ui,sans-serif;
+  --arab:"IBM Plex Sans Arabic","Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;
+  --sh1:0 1px 0 rgba(255,255,255,.04) inset; --sh2:0 1px 0 rgba(255,255,255,.04) inset,0 12px 30px -18px rgba(0,0,0,.6); --sh3:0 1px 0 rgba(255,255,255,.04) inset,0 20px 50px -24px rgba(0,0,0,.65);
+  color-scheme:dark
+}
+html,body{background:#071428;color:var(--ink)}
+::selection{background:rgba(37,99,235,.35);color:#fff}
+*{scrollbar-width:thin;scrollbar-color:rgba(150,180,220,.22) transparent}
+
+/* page background: deep navy, a soft teal glow at the top like the landing hero */
+#portal .main{background:radial-gradient(1200px 420px at 70% -120px,rgba(11,107,203,.22),transparent 70%),#071428}
+
+/* sidebar */
+#portal .side{background:#081833;border-inline-end:1px solid var(--line)}
+#portal .logo img{content:url(../assets/tawq-logo-192.png);width:42px;height:42px;border-radius:0;box-shadow:none;filter:drop-shadow(0 6px 14px rgba(37,99,235,.25))}
+#portal .logo b{color:#3b9cff;letter-spacing:.28em;font-size:15px}
+#portal .logo span{color:#f4f7fc;font:700 20px/1.1 var(--arab)}
+#portal .side .unit{color:var(--mut);border-color:var(--line)}
+#portal .side nav a{color:#c7d3e3;border-radius:12px}
+#portal .side nav a:hover{background:rgba(150,180,220,.07);color:#fff}
+#portal .side nav a[aria-current=page]{background:#10284d;color:#fff;box-shadow:inset 3px 0 0 #2563eb}
+[dir=rtl] #portal .side nav a[aria-current=page]{box-shadow:inset -3px 0 0 #2563eb}
+#portal .nav-ar{color:#8193ad}
+#portal .badge{background:#2563eb;color:#ffffff}
+
+/* top bar */
+#portal .top{background:rgba(6,22,34,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+#portal .search{background:#0b1f3a;border-color:var(--line);border-radius:14px}
+#portal .search input::placeholder{color:#8193ad}
+#portal .me .av{background:#0b6bcb;color:#e9fbfc}
+
+/* cards: deep-ocean panels with the soft inner highlight from the design */
+#portal .card{background:#0b1f3a;border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh3)}
+#portal .card-h h2::before{background:#2563eb}
+#portal h1{color:#f4f7fc;font-weight:700;letter-spacing:-.01em}
+#portal .deck-head p{color:var(--mut)}
+
+/* buttons: rescue-orange primary with dark text, quiet secondary */
+#portal .btn,#portal .tbtn{background:#10284d;border-color:var(--line);color:#e6eef0;border-radius:12px}
+#portal .btn:hover,#portal .tbtn:hover{background:#15305e}
+#portal .btn.primary{background:#2563eb;border-color:#2563eb;color:#ffffff;box-shadow:0 10px 30px -14px rgba(37,99,235,.7)}
+#portal .btn.primary:hover{background:#4f8ff5}
+#portal .btn.warn{background:rgba(37,99,235,.14);border-color:rgba(37,99,235,.45);color:#ffa683}
+#portal .btn.danger{background:rgba(229,83,75,.12);border-color:rgba(229,83,75,.45);color:#f08a84}
+#portal .btn.ok{background:rgba(63,182,139,.12);border-color:rgba(63,182,139,.45);color:#5fd0a5}
+#portal .tbtn[aria-pressed=true],#portal .seg button[aria-pressed=true]{background:rgba(37,99,235,.16);border-color:rgba(37,99,235,.5);color:#ffa683}
+#portal input,#portal select,#portal textarea{background:#081833;border-color:var(--line);color:#e6eef0}
+
+/* status pills keep words + colour */
+#portal .pill-live,#portal .live{color:#f08a84}
+#portal .kpis > *{background:#0b1f3a;border-color:var(--line)}
+
+/* our real-model card follows the same look */
+.vis-recs{background:#10284d}
+.vis-pill.ok{color:#5fd0a5}
+
+
+/* map overlays and small labels on the dark map */
+#portal .legend{background:rgba(6,22,34,.86);color:#c7d3e3;border:1px solid var(--line)}
+#portal .maplibregl-ctrl-scale{background:rgba(6,22,34,.7);color:#c7d3e3;border-color:#c7d3e3}
+#portal .maplibregl-ctrl-group{background:#0b1f3a;border:1px solid var(--line)}
+#portal .maplibregl-ctrl-group button span{filter:invert(1)}
+#portal .card-h h2{color:#f4f7fc}
+#portal .kpi b{color:#f4f7fc}
+
+/* button colours (dark): primary = rescue orange; next-step (warn) is the case's primary; found = green; close = quiet red outline */
+#portal .btn.warn{background:#2563eb;border-color:#2563eb;color:#ffffff;box-shadow:0 10px 30px -14px rgba(37,99,235,.7)}
+#portal .btn.warn:hover{background:#4f8ff5;border-color:#4f8ff5}
+#portal .btn.ok{background:#3fb68b;border-color:#3fb68b;color:#04231a}
+#portal .btn.ok:hover{background:#52c79c}
+#portal .btn.danger{background:transparent;border-color:rgba(229,83,75,.5);color:#f08a84}
+#portal .btn.danger:hover{background:rgba(229,83,75,.12)}
+#portal .crit-banner .btn,#portal .alert-banner .btn{background:#10284d;border-color:var(--line);color:#e6eef0}
+
+/* status pills: each status keeps its own colour and its word */
+#portal .st-pill.confirmed,#portal .st-pill.dispatched{color:#7cc9cf;border-color:rgba(63,170,179,.45);background:rgba(63,170,179,.14)}
+#portal .st-pill.closed{color:#a3b3c8;border-color:var(--line);background:#10284d}
+
+/* 3D drone view glass panels in navy */
+.fly{--fg:#e6eef0;--fm:#94a3b8;--fa:#2563eb;--fa2:#ffa683;--fok:#3fb68b;--gl:rgba(8,28,42,.82);--gl2:rgba(11,31,58,.92);--ge:rgba(150,180,220,.18);--gline:rgba(150,180,220,.14)}
+#portal .brief{background:#10284d;border:1px solid var(--line);border-inline-start:3px solid #2563eb;border-radius:12px;color:#e6eef0}

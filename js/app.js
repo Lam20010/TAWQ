@@ -1,12 +1,16 @@
 /* TAWQ reporter app (phone application) with the Tawq voice agent */
 {
-const T = window.TAWQ, I = window.TAWQ_I18N, $ = (id) => document.getElementById(id), esc = T.esc;
+const T = window.TAWQ, I = window.TAWQ_I18N, M = null, $ = (id) => document.getElementById(id), esc = T.esc;
 const EL_AGENT = 'agent_9601m93pzfx4ed4sgrchv1c2ysyp';
 const HOSTED = 'https://tawq.onrender.com/#app';
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
-const blankForm = () => ({ lat: null, lon: null, radius: 500, locText: '', locSource: null, event: null, text: '', people: 1, flotation: null, flTouched: false, minutes: null, contact: '', vulnerable: false, refs: '', summary: '' });
-const R = { lang: store('tawq.lang') || 'ar', screen: 'home', f: blankForm(), busy: false, mine: store('tawq.mine') || [], track: null, dict: null, tts: null, whereFrom: 'flow', locMsg: '' };
+const blankForm = () => ({ lat: null, lon: null, radius: 500, locText: '', locSource: null, event: null, text: '', people: 1, flotation: null, flTouched: false, minutes: null, contact: (() => { try { return localStorage.getItem('tawq.phone') || ''; } catch (e) { return ''; } })(), vulnerable: false, refs: '', summary: '' });
+const R = { lang: store('tawq.lang') || 'ar', screen: 'home', here: store('tawq.here'), f: blankForm(), busy: false, mine: store('tawq.mine') || [], track: null, dict: null, tts: null, whereFrom: 'flow', locMsg: '' };
 const V = { mode: 'idle', backend: null, conv: null, log: [], typed: '', dictBuf: '', reportId: null };
+Object.assign(I.s.ar, { locAskT: 'اسمح بالوصول إلى موقعك', locAskS: 'يستخدم طَوْق موقعك ليعرف فريق الإنقاذ أين أنت بالضبط. لا يُرسَل إلا عند تقديم بلاغ.', locAllow: 'السماح بالموقع', locLater: 'ليس الآن',
+  hereT: 'موقعك', hereOff: 'الموقع غير مفعّل', hereOn: 'تشغيل', hereAcc: 'الدقة', appSub: 'البحث والإنقاذ البحري', reportCap: 'أقل من دقيقة · ٤ خطوات', callsH: 'اتصال طوارئ', moreH: 'المزيد' });
+Object.assign(I.s.en, { locAskT: 'Allow access to your location', locAskS: 'Tawq uses your location so the rescue team knows exactly where you are. It is only sent when you report.', locAllow: 'Allow location', locLater: 'Not now',
+  hereT: 'Your location', hereOff: 'Location is off', hereOn: 'Turn on', hereAcc: 'accuracy', appSub: 'Maritime search & rescue', reportCap: 'Under a minute · 4 steps', callsH: 'Emergency calls', moreH: 'More' });
 const t = (k) => (I.s[R.lang] && I.s[R.lang][k]) || I.s.en[k] || k;
 const svg = (p, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC = {
@@ -41,20 +45,61 @@ const sbar = () => `<div class="sbar" aria-hidden="true"><span class="sb-time" d
 const row = (o) => `<${o.tag || 'button'} ${o.attrs || ''} class="cell ${o.cls || ''}" ${o.tag === 'a' ? '' : 'type="button"'}>${o.icon ? `<span class="ci" style="background:${o.bg || 'var(--steel)'}">${svg(o.icon, 18)}</span>` : ''}<span class="ct"><b>${esc(o.title)}</b>${o.sub ? `<small dir="auto">${esc(o.sub)}</small>` : ''}</span>${o.value ? `<span class="cv" dir="auto">${esc(o.value)}</span>` : ''}${o.chev === false ? '' : `<span class="cchev">${svg(IC.chev, 16)}</span>`}</${o.tag || 'button'}>`;
 
 /* ---------- screens ---------- */
+const QI = ['float', 'wave', 'lost', 'loc'];
+const QIT = {
+  ar: { h: 'تشوف شي جديد؟ أرسله للفريق', float: 'أشوف شي يطفو بعيد', wave: 'أشوف شخص يلوّح في الماء', lost: 'اختفى عن نظري', loc: 'أرسل موقعي الحالي', locMsg: 'موقعي الآن (المبلّغ)', sent: 'وصلت للفريق' },
+  en: { h: 'See something new? Send it to the team', float: 'I see something floating far away', wave: 'I see someone waving in the water', lost: 'I lost sight of them', loc: 'Send my current location', locMsg: 'My location now (reporter)', sent: 'Sent to the team' }
+};
+const qi = (k) => (QIT[R.lang] || QIT.en)[k];
+const SHORT = { ar: { e911: 'الطوارئ', e994: 'حرس الحدود', reports: 'بلاغ' }, en: { e911: 'Emergency', e994: 'Border Guard', reports: 'reports' } };
+const sh = (k) => (SHORT[R.lang] || SHORT.en)[k];
+const GLOBE = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';
+const PIN_IC = '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>';
+const RING_IC = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>';
+function hereText() { const h = R.here; return h ? `${h.lat.toFixed(4)}, ${h.lon.toFixed(4)} · ±${Math.round(h.acc || 0)} m` : ''; }
 function home() {
   const last = R.mine.length ? T.store.get(R.mine[R.mine.length - 1]) : null;
-  return `<div class="r-scroll"><header class="lt"><div><small class="lt-kicker">${esc(t('tag'))}</small><h1>طَوْق</h1></div><div class="hdr-tools"><button type="button" class="roundbtn" id="themebtn" aria-label="${isDark() ? 'Light mode' : 'Dark mode'}">${svg(isDark() ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>', 20)}</button><div class="seg mini" role="group" aria-label="${esc(t('lang'))}"><button type="button" data-lang2="ar" aria-pressed="${R.lang === 'ar'}">ع</button><button type="button" data-lang2="en" aria-pressed="${R.lang === 'en'}">EN</button></div></div></header>
-  <div class="r-pad">
-    <button type="button" class="sos" data-start="1"><span class="sos-ic">${svg(IC.sos, 30)}</span><span class="ct"><b>${esc(t('reportBtn'))}</b><small>${esc(t('reportS'))}</small></span><span class="cchev">${svg(IC.chev, 18)}</span></button>
-    <button type="button" class="tawqcard" data-go="voice"><span class="sorb sm ${V.listen ? 'on' : ''}" aria-hidden="true"><i></i></span><span class="ct"><b>${esc(t('talkT'))}</b><small>${esc(t('talkS'))}</small></span><span class="tc-state">${esc(V.listen ? t('listeningV') : t('tapSpeak'))}</span></button>
-    <div class="group">
-      ${row({ attrs: 'data-go="mine"', icon: IC.list, bg: '#FFB000', title: t('navMine'), sub: last ? `${last.id} · ${t('st_' + last.status)}` : t('none'), value: R.mine.length ? String(R.mine.length) : '' })}
-      ${row({ tag: 'a', attrs: 'href="tel:911"', icon: IC.phone, bg: '#E5484D', title: '911', sub: t('emerg') })}
-      ${row({ tag: 'a', attrs: 'href="tel:994"', icon: IC.phone, bg: '#1d1606', title: '994', sub: 'Border Guard · حرس الحدود' })}
+  const theme = isDark() ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+  const L0 = I.langs.find((l) => l.code === R.lang) || I.langs[0];
+  return `<div class="r-scroll"><header class="ios-top">
+    <div class="ios-tools">
+      <label class="ios-pill" title="${esc(t('lang'))}">${svg(GLOBE, 16)}<span>${esc(L0.name)}</span><select id="langsel" aria-label="${esc(t('lang'))}">${I.langs.map((l) => `<option value="${l.code}" ${l.code === R.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
+      <button type="button" class="ios-round" id="themebtn" aria-label="${isDark() ? 'Light mode' : 'Dark mode'}">${svg(theme, 18)}</button>
     </div>
-    <div class="group"><label class="cell static"><span class="ci" style="background:#8E8E93">${svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', 18)}</span><span class="ct"><b>${esc(t('lang'))}</b></span><select id="langsel" class="cellsel" aria-label="${esc(t('lang'))}">${I.langs.map((l) => `<option value="${l.code}" ${l.code === R.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label></div>
+    <div class="ios-title tq-brand"><img src="assets/tawq-logo-192.png" alt="" width="34" height="34"><div><h1 class="tq-h"><span class="tq-word" dir="ltr"><b class="tq-en">TAWQ</b><i aria-hidden="true"></i><b class="tq-ar" lang="ar">طَوْق</b></span></h1><small>${esc(t('appSub'))}</small></div></div>
+  </header>
+  <div class="r-pad">
+    <div class="group">${R.here
+      ? `<div class="cell static"><span class="ci" style="background:#007AFF">${svg(PIN_IC, 18)}</span><span class="ct"><b>${esc(t('hereT'))}</b><small class="mono" dir="ltr">${esc(hereText())}</small></span><button type="button" class="linkb" id="hererefresh" aria-label="${esc(R.lang === 'ar' ? 'تحديث موقعي' : 'Refresh my location')}">${svg(IC.loc, 20)}</button></div>`
+      : `<div class="cell static"><span class="ci" style="background:#8E8E93">${svg(PIN_IC, 18)}</span><span class="ct"><b>${esc(t('hereOff'))}</b><small>${esc(t('locWhy'))}</small></span><button type="button" class="linkb" id="hereon">${esc(t('hereOn'))}</button></div>`}${PH.homeCell()}</div>
+    <button type="button" class="ios-sos" data-start="1"><span class="ios-sos-ic">${svg(RING_IC, 26)}</span><span><b>${esc(t('reportBtn'))}</b><small>${esc(t('reportCap'))}</small></span></button>
+    <div class="group">
+      <button type="button" class="cell" data-go="voice"><span class="ci" style="background:#0b6bcb">${svg(IC.wave, 18)}</span><span class="ct"><b>${esc(t('talkT'))}</b><small>${esc(V.listen ? t('listeningV') : t('tapSpeak'))}</small></span><span class="cchev">${svg(IC.chev, 16)}</span></button>
+      <button type="button" class="cell" data-go="mine"><span class="ci" style="background:#5856D6">${svg(IC.list, 18)}</span><span class="ct"><b>${esc(t('navMine'))}</b><small dir="auto">${last ? `${esc(last.id)} · ${esc(t('st_' + last.status))}` : esc(t('none'))}</small></span>${R.mine.length ? `<span class="cv">${R.mine.length}</span>` : ''}<span class="cchev">${svg(IC.chev, 16)}</span></button>
+    </div>
+    <div class="sec-h">${esc(t('callsH'))}</div>
+    <div class="group">
+      <a class="cell" href="tel:911"><span class="ci" style="background:#FF3B30">${svg(IC.phone, 18)}</span><span class="ct"><b>911</b><small>${esc(sh('e911'))}</small></span><span class="cchev">${svg(IC.chev, 16)}</span></a>
+      <a class="cell" href="tel:994"><span class="ci" style="background:#0b1f3a">${svg(IC.phone, 18)}</span><span class="ct"><b>994</b><small>${esc(sh('e994'))}</small></span><span class="cchev">${svg(IC.chev, 16)}</span></a>
+    </div>
     <p class="footnote">${esc(t('live'))}</p>
   </div></div>${nav('home')}`;
+}
+/* first screen: ask for location before anything else */
+function locask() {
+  return `<div class="ios-ask"><div class="ios-ask-ic">${svg(PIN_IC, 44)}</div>
+    <h1>${esc(t('locAskT'))}</h1><p>${esc(t('locAskS'))}</p>
+    <p class="ios-ask-msg" id="askmsg">${esc(R.locMsg || '')}</p>
+    <div class="ios-ask-act"><button type="button" class="pbtn" id="locallow" ${R.busy ? 'disabled' : ''}>${esc(R.busy ? t('locating') : t('locAllow'))}</button><button type="button" class="ios-text" id="loclater">${esc(t('locLater'))}</button></div></div>`;
+}
+async function getHere(fromAsk) {
+  R.busy = true; if (fromAsk) render();
+  try {
+    const p = await T.locate();
+    R.here = { lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), acc: Math.round(p.acc || 0), t: Date.now() }; store('tawq.here', R.here); R.locMsg = '';
+  } catch (err) { R.locMsg = err.code === 'denied' ? t('locDenied') : t('locBlocked'); }
+  R.busy = false; store('tawq.locAsked', true);
+  if (fromAsk) { if (R.here) R.screen = 'home'; render(); } else if (R.screen === 'home') render();
 }
 function where() {
   const back = R.whereFrom === 'voice' ? 'voice' : 'home';
@@ -78,28 +123,27 @@ function what() {
 function details() {
   const f = R.f, mins = [0, 5, 15, 30, 60, 120];
   return head(t('detT'), 'what', 3) + `<div class="r-scroll"><div class="r-pad">
-    <div class="sec-h">${esc(t('whenT'))}</div><div class="chips">${mins.map((m) => `<button type="button" data-min="${m}" aria-pressed="${f.minutes === m}">${m === 0 ? esc(t('justNow')) : m + (m === 120 ? '+' : '') + ' ' + esc(t('minAgo'))}</button>`).join('')}</div>
+    <div class="sec-h">${esc(t('whenT'))}</div><div class="chips when-grid">${mins.map((m) => `<button type="button" data-min="${m}" aria-pressed="${f.minutes === m}">${m === 0 ? esc(t('justNow')) : m + (m === 120 ? '+' : '') + ' ' + esc(t('minAgo'))}</button>`).join('')}</div>
     <div class="group">
       <div class="cell static"><span class="ct"><b>${esc(t('people'))}</b></span><span class="stepper"><button type="button" data-ppl="-1" aria-label="−">−</button><i></i><button type="button" data-ppl="1" aria-label="+">+</button></span><span class="cv big">${f.people}</span></div>
       <div class="cell static col"><span class="ct"><b>${esc(t('flot'))}</b></span><div class="seg">${[['yes', true], ['no', false], ['unk', null]].map(([k, v]) => `<button type="button" data-fl="${k}" aria-pressed="${f.flTouched && f.flotation === v}">${esc(t(k))}</button>`).join('')}</div></div>
     </div>
     <div class="sec-h">${esc(t('describe'))} <small>${esc(t('optional'))}</small></div>
     <div class="group"><div class="cell static textmic"><textarea id="f-text" dir="auto" placeholder="${esc(t('describePh'))}">${esc(f.text)}</textarea>${R.dict ? `<button type="button" class="mic" id="fmic" aria-label="Microphone">${svg(IC.mic, 20)}</button>` : ''}</div></div>
-    <div class="sec-h">${esc(t('contact'))} <small>${esc(t('optional'))}</small></div>
-    <div class="group"><div class="cell static"><input id="f-contact" type="tel" dir="ltr" value="${esc(f.contact)}" placeholder="+966 5X XXX XXXX" aria-label="${esc(t('contact'))}"></div></div>
+    ${PH.cell(f.contact)}
   </div></div><div class="bottombar"><button type="button" class="pbtn" id="toreview">${esc(t('review'))}</button></div>`;
 }
 function review() {
-  const f = R.f, fl = !f.flTouched ? '—' : f.flotation === true ? t('yes') : f.flotation === false ? t('no') : t('unk');
+  const f = R.f, fl = !f.flTouched ? (R.lang === 'ar' ? 'غير محدد' : 'Not set') : f.flotation === true ? t('yes') : f.flotation === false ? t('no') : t('unk');
   const line = (k, v, go) => `<div class="cell static"><span class="ct"><small>${esc(t(k))}</small><b dir="auto">${v}</b></span>${go ? `<button class="linkb" type="button" data-go="${go}">${esc(t('change'))}</button>` : ''}</div>`;
   return head(t('reviewT'), 'details', 4) + `<div class="r-scroll"><div class="r-pad"><div class="minimap" id="revmap"></div>
     <div class="group">
       ${line('f_loc', `<span class="mono" dir="ltr">${f.lat != null ? esc((f.locText ? f.locText + ' · ' : '') + f.lat.toFixed(4) + ', ' + f.lon.toFixed(4) + ' · ±' + rLabel(f.radius)) : '—'}</span>`, 'where')}
       ${line('f_event', f.event ? esc(t('ev_' + f.event)) : '—', 'what')}
-      ${line('f_last', f.minutes == null ? '—' : f.minutes === 0 ? esc(t('justNow')) : f.minutes + ' ' + esc(t('minAgo')), 'details')}
-      ${line('f_people', String(f.people))}${line('f_flot', esc(fl))}
-      ${f.text ? line('f_desc', esc(f.text)) : ''}
-    </div><p class="footnote warnnote">${esc(t('safety'))}</p></div></div>
+      ${line('f_last', f.minutes == null ? esc((R.lang === 'ar' ? 'غير محدد' : 'Not set')) : f.minutes === 0 ? esc(t('justNow')) : f.minutes + ' ' + esc(t('minAgo')), 'details')}
+      ${line('f_people', String(f.people), 'details')}${line('f_flot', esc(fl), 'details')}
+      ${f.text ? line('f_desc', esc(f.text), 'details') : ''}
+    </div>${PH.cell(f.contact)}<p class="footnote warnnote">${esc(t('safety'))}</p></div></div>
     <div class="bottombar"><button type="button" class="pbtn sosbtn" id="submit" ${R.busy || f.lat == null || !f.event ? 'disabled' : ''}>${esc(R.busy ? t('sending') : t('confirm'))}</button></div>`;
 }
 function voice() {
@@ -112,9 +156,10 @@ function voice() {
     <div class="r-scroll"><div class="siri-stage">
       <button type="button" class="sorb xl ${om}" id="orb" aria-label="${esc(st)}"><i></i></button>
       <p class="siri-st" id="orbst">${esc(st)}</p>
+      ${V.err && !IN_FRAME ? `<button type="button" class="rbtn yellow writeself" data-start="1">${esc(t('writeSelf'))}</button>` : ''}
       <p class="siri-live" id="vlive" dir="auto">${esc((V.buf + ' ' + V.live).trim() || (V.heard || ''))}</p>
       <div class="siri-reply" id="vreply" dir="auto" ${lastA ? '' : 'hidden'}>${esc(lastA ? lastA.text : '')}</div>
-      ${!V.listen && V.err && V.backend !== 'eleven' ? callCard() : ''}
+      ${IN_FRAME ? (!V.listen && V.err ? callCard() : '') : (!V.listen && V.mode === 'idle' ? talkCard() : '')}
       <div class="glass filled"><div class="gh">${esc(t('filled'))}</div>
         ${item('f_event', f.event ? t('ev_' + f.event) : '')}${item('f_loc', f.lat != null ? (f.locText || (f.lat.toFixed(3) + ', ' + f.lon.toFixed(3))) : '')}${item('f_last', f.minutes != null ? f.minutes + ' ' + t('minAgo') : '')}${item('f_people', f.people > 1 || f.minutes != null ? String(f.people) : '')}${item('f_flot', f.flTouched ? (f.flotation === true ? t('yes') : f.flotation === false ? t('no') : t('unk')) : '')}${item('f_desc', f.text)}
         ${rep ? `<button type="button" class="pbtn light" data-track="${esc(rep.id)}">${esc(t('track'))} · ${esc(rep.id)}</button>` : `<div class="btnrow2"><button type="button" class="gbtn" id="vpin">${svg(IC.loc, 18)}${esc(t('pickMap'))}</button><button type="button" class="pbtn light" id="vreview" ${f.event && f.lat != null ? '' : 'disabled'}>${esc(t('sendNow'))}</button></div>`}
@@ -123,6 +168,11 @@ function voice() {
     </div></div>
     <form class="typeto" id="vtype"><input id="vin" dir="auto" placeholder="${esc(t('typeHere'))}" aria-label="${esc(t('typeHere'))}" autocomplete="off"><button class="sendb" type="submit" aria-label="${esc(t('send'))}">${svg(IC.send, 18)}</button></form>
   </div>${nav('voice')}`;
+}
+/* in the real app: one button, the browser asks for the microphone, and Tawq starts talking right here */
+function talkCard() {
+  return `<div class="card callcard talkcard"><div class="lbl">${esc(t('talkT'))}</div><p>${esc(t('talkS'))}</p>
+    <button type="button" class="rbtn yellow" id="vstart">${svg(IC.mic || IC.phone, 18)} ${esc(t('talkGo'))}</button></div>`;
 }
 function callCard() {
   if (IN_FRAME) return `<div class="card callcard"><div class="lbl">${esc(t('hostT'))}</div><p>${esc(t('hostS'))}</p><a class="rbtn yellow" href="${HOSTED}" target="_blank" rel="noopener">${esc(t('hostGo'))}</a></div>`;
@@ -171,9 +221,11 @@ function mine() {
   const cur = order.indexOf(r.status), when = (s) => { const u = (r.updates || []).find((x) => x.s === s); return u ? T.fmtTime(u.t) : ''; };
   const live = liveCard(r);
   return `${head(r.id, 'mine', 0, t('navMine')).replace('data-go="mine"', 'data-untrack="1"')}
-  <div class="r-scroll"><div class="r-pad"><div class="minimap tall" id="trkmap"></div>${live}
-    <div class="sec-h">${esc(t('st_' + r.status))}</div>
+  <div class="r-scroll"><div class="r-pad">${M ? M.card(r, R.lang) : ''}<div class="minimap tall" id="trkmap"></div>${live}
+    <div class="sec-h">${esc(R.lang === 'ar' ? 'حالة البلاغ' : 'Report status')}</div>
     <div class="group"><ol class="steps">${order.map((s, i) => `<li class="${i < cur || (s === r.status && ['found', 'closed'].includes(s)) ? 'done' : i === cur ? 'now' : ''}"><span class="d"></span><span>${esc(t('st_' + s))}</span><time>${when(s)}</time></li>`).join('')}</ol></div>
+    ${T.ACTIVE(r) ? `<div class="sec-h">${esc(qi('h'))}</div><div class="quickinfo">${QI.map((k, i) => `<button type="button" class="qi ${k === 'loc' ? 'loc' : ''}" data-qi="${i}">${k === 'loc' ? svg(IC.loc, 18) : k === 'float' ? svg(IC.wave, 18) : k === 'wave' ? svg(IC.swimmer, 18) : svg(IC.other, 18)}<span>${esc(qi(k))}</span></button>`).join('')}</div>` : ''}
+    ${PH.cell(r.contact, r.id)}
     <div class="sec-h">${esc(t('chatT'))}</div>
     <div class="group chatgroup"><div class="tchat" id="tchat">${(r.chat || []).map((m) => `<div class="cm ${m.by}" dir="auto">${esc(m.text)}<time>${T.fmtTime(m.t)} · ${esc(m.by === 'reporter' ? t('you') : t('team'))}</time></div>`).join('')}</div><form class="imsg" id="tchatf"><input id="tchatin" dir="auto" placeholder="${esc(t('chatPh2'))}" aria-label="${esc(t('chatPh2'))}" autocomplete="off"><button class="sendb" type="submit" aria-label="${esc(t('send'))}">${svg(IC.up, 18)}</button></form></div>
     <p class="footnote warnnote">${esc(t('safety'))}</p>
@@ -196,27 +248,28 @@ function killMaps() { maps.forEach((m) => { try { m.remove(); } catch (e) { /* g
 const pinEl = () => { const el = document.createElement('div'); el.className = 'pin-ico'; return el; };
 function mountWhere() {
   const f = R.f;
-  const map = T.makeMap('wmap', { theme: 'light', imagery: 'natural', rotate: false, navPos: 'top-left', center: f.lat != null ? [f.lon, f.lat] : [39.4, 22.6], zoom: f.lat != null ? 12.5 : 5.2 });
+  const map = T.makeMap('wmap', { real: true, theme: 'light', imagery: 'natural', rotate: false, navPos: 'top-left', center: f.lat != null ? [f.lon, f.lat] : [39.4, 22.6], zoom: f.lat != null ? (f.locSource === 'gps' ? 15 : 12.5) : 5.2 });
   maps.push(map); R.wmap = map;
+  if (R.here) { const dot = document.createElement('div'); dot.className = 'ios-here'; new maplibregl.Marker({ element: dot }).setLngLat([R.here.lon, R.here.lat]).addTo(map); }
   const upd = () => {
     const c = map.getCenter(); f.lat = +c.lat.toFixed(5); f.lon = +c.lng.toFixed(5);
     if (map.getSource('wcirc')) map.getSource('wcirc').setData(T.geoCircle(f.lat, f.lon, f.radius));
     const el = $('wcoord'); if (el) el.textContent = f.lat.toFixed(4) + ', ' + f.lon.toFixed(4) + '  ·  ±' + rLabel(f.radius) + '  ·  z' + map.getZoom().toFixed(1);
   };
-  map.on('load', () => { map.addSource('wcirc', { type: 'geojson', data: T.geoCircle(22.6, 39.4, f.radius) }); map.addLayer({ id: 'wcirc-f', type: 'fill', source: 'wcirc', paint: { 'fill-color': '#F5C542', 'fill-opacity': 0.18 } }); map.addLayer({ id: 'wcirc-l', type: 'line', source: 'wcirc', paint: { 'line-color': '#c99a24', 'line-width': 2 } }); upd(); });
-  map.on('move', upd);
+  map.on('load', () => { map.addSource('wcirc', { type: 'geojson', data: T.geoCircle(22.6, 39.4, f.radius) }); map.addLayer({ id: 'wcirc-f', type: 'fill', source: 'wcirc', paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.18 } }); map.addLayer({ id: 'wcirc-l', type: 'line', source: 'wcirc', paint: { 'line-color': '#1d4ed8', 'line-width': 2 } }); upd(); });
+  map.on('move', upd); upd();
   map.on('click', (e) => map.flyTo({ center: e.lngLat, zoom: Math.max(map.getZoom(), 12.5), duration: 700 }));
 }
 function mountMini(id, r, opts = {}) {
   if (!$(id)) return null;
   const lat = r ? r.lat : R.f.lat, lon = r ? r.lon : R.f.lon, rad = r ? r.locRadiusM : R.f.radius;
-  const map = T.makeMap(id, { theme: 'light', imagery: 'natural', rotate: false, scale: false, center: lat != null ? [lon, lat] : [39.4, 22.6], zoom: lat != null ? (rad >= 5000 ? 10 : rad >= 1000 ? 12 : 13) : 5 });
+  const map = T.makeMap(id, { real: true, theme: 'light', imagery: 'natural', rotate: false, scale: false, center: lat != null ? [lon, lat] : [39.4, 22.6], zoom: lat != null ? (rad >= 5000 ? 10 : rad >= 1000 ? 12 : 13) : 5 });
   maps.push(map);
   map.on('load', () => {
     if (lat == null) return;
     map.addSource('lkp', { type: 'geojson', data: T.geoCircle(lat, lon, rad || 500) });
-    map.addLayer({ id: 'lkp-f', type: 'fill', source: 'lkp', paint: { 'fill-color': '#F5C542', 'fill-opacity': 0.16 } });
-    map.addLayer({ id: 'lkp-l', type: 'line', source: 'lkp', paint: { 'line-color': '#c99a24', 'line-width': 2 } });
+    map.addLayer({ id: 'lkp-f', type: 'fill', source: 'lkp', paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.16 } });
+    map.addLayer({ id: 'lkp-l', type: 'line', source: 'lkp', paint: { 'line-color': '#1d4ed8', 'line-width': 2 } });
     new maplibregl.Marker({ element: pinEl(), anchor: 'bottom' }).setLngLat([lon, lat]).addTo(map);
     if (opts.live && r && r.sim) liveLayer(map, r);
   });
@@ -244,9 +297,11 @@ function liveLayer(map, r0) {
 function render() {
   if ($('app').hidden) return;
   const keepMsg = $('vin') ? $('vin').value : '', keepChat = $('tchatin') ? $('tchatin').value : '';
+  const keepPh = {}; document.querySelectorAll('#r-screen .ph-input').forEach((i) => { if (i.dataset.dirty) keepPh[i.id] = i.value; }); const phFocus = document.activeElement && document.activeElement.classList.contains('ph-input') ? document.activeElement.id : null;
   killMaps();
-  $('r-screen').innerHTML = sbar() + ({ home, where, what, details, review, voice, mine })[R.screen]();
+  $('r-screen').innerHTML = sbar() + ({ home, locask, where, what, details, review, voice, mine })[R.screen]() + (R.phoneAsk ? PH.sheet() : '');
   if ($('vin')) $('vin').value = keepMsg; if ($('tchatin')) $('tchatin').value = keepChat;
+  Object.entries(keepPh).forEach(([id, v]) => { const i = $(id); if (i) { i.value = v; i.dataset.dirty = '1'; } }); if (phFocus && $(phFocus)) $(phFocus).focus();
   ['vlog', 'tchat'].forEach((id) => { const el = $(id); if (el) el.scrollTop = el.scrollHeight; });
   if (R.screen === 'where') mountWhere();
   if (R.screen === 'review') mountMini('revmap', null);
@@ -258,9 +313,16 @@ function go(screen) { R.screen = screen; render(); tellAgent(); }
 function tellAgent() {
   if (!V.conv || !V.conv.sendContextualUpdate) return;
   const f = R.f, names = { home: 'home', where: 'location', what: 'incident', details: 'details', review: 'review', voice: 'talk', mine: 'my_reports' };
-  try { V.conv.sendContextualUpdate(`App update (not spoken by the user): screen=${names[R.screen] || R.screen}; form=${JSON.stringify({ event: f.event, lat: f.lat, lon: f.lon, place: f.locText, radius_m: f.radius, minutes_ago: f.minutes, people: f.people, life_jacket: f.flTouched ? f.flotation : 'unknown', report_id: V.reportId })}`); } catch (e) { /* ignore */ }
+  try { V.conv.sendContextualUpdate(`App update (not spoken by the user): screen=${names[R.screen] || R.screen}; form=${JSON.stringify({ event: f.event, lat: f.lat, lon: f.lon, place: f.locText, radius_m: f.radius, minutes_ago: f.minutes, people: f.people, life_jacket: f.flTouched ? f.flotation : 'unknown', report_id: V.reportId })}; phone=${R.f.contact || PH.saved() || 'none'}${R.phoneAsk ? '; the phone keypad is open on screen' : ''}`); } catch (e) { /* ignore */ }
 }
-window.TAWQ_APP = { show: () => { setLang(R.lang); } };
+window.TAWQ_APP = { show: () => {
+  if (!R.shown) {
+    R.shown = true;
+    if (!store('tawq.locAsked')) R.screen = 'locask';
+    else if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then((s) => { if (s.state === 'granted') getHere(false); }).catch(() => {});
+  }
+  setLang(R.lang);
+} };
 
 /* ---------- report actions (shared by the form, the voice agent and the typed agent) ---------- */
 const ACT = {
@@ -297,7 +359,7 @@ const ACT = {
       catch (e) { return { ok: false, error: 'location missing — ask only: where exactly? (beach, town, port or landmark)' }; }
     }
     const rep = await createReport(language || R.lang, V.backend === 'eleven' ? 'voice' : 'agent');
-    V.reportId = rep.id; if (R.screen === 'voice') render();
+    V.reportId = rep.id; R.phoneFor = rep.id; if (R.screen === 'voice') render();
     return { ok: true, report_id: rep.id, status: 'received — the rescue team sees it now' };
   },
   async add_info({ note }) {
@@ -310,6 +372,8 @@ const ACT = {
     let drones = 0; if (r.sim) { const m = T.simModel(r.sim), tt = T.simClock(r.sim); drones = m.drones.filter((d) => m.posAt(d, tt).mode !== 'landed').length; }
     return { report_id: r.id, status: r.status, drones_in_air: drones, last_team_message: last ? last.text : null };
   },
+  async ask_phone_number() { PH.open(null, true); return { ok: true, shown: 'phone keypad is on screen — ask them to say or dial their mobile number' }; },
+  async set_phone_number({ phone }) { const n = PH.norm(phone); if (!PH.valid(n)) return { ok: false, error: 'not a valid mobile number — ask them to repeat it slowly, digit by digit' }; await PH.save(n, R.phoneFor || null, 'agent'); return { ok: true, saved: n, read_back: n.split('').join(' ') }; },
   async go_to_screen({ screen }) { const map = { home: 'home', location: 'where', incident: 'what', details: 'details', review: 'review', my_reports: 'mine' }; const s = map[screen]; if (!s) return { ok: false }; if (s === 'where') R.whereFrom = 'voice'; if (s === 'mine') R.track = V.reportId || null; go(s); return { ok: true }; }
 };
 async function createReport(lang, channel) {
@@ -325,8 +389,9 @@ async function createReport(lang, channel) {
   return rep;
 }
 async function submitFlow() {
+  NOTI.ask();
   R.busy = true; render();
-  try { await createReport(R.lang, 'app'); R.f = blankForm(); R.busy = false; go('mine'); }
+  try { const rep = await createReport(R.lang, 'app'); R.f = blankForm(); R.busy = false; if (!rep.contact) { R.phoneAsk = true; R.phoneFor = rep.id; } go('mine'); }
   catch (err) { R.busy = false; render(); T.toast('Could not send — check your connection and try again. Call 911 now.'); }
 }
 
@@ -336,9 +401,9 @@ Tone: calm, warm, slow; short sentences; one question at a time (two at most); a
 Language: reply in the caller's language and dialect (default White Saudi Arabic; understand Najdi, Hijazi, Southern, Gulf, MSA, and Arabic–English mixing; switch fully to English, Urdu, Hindi, Filipino, Bengali or French if they use it). App language now: ${R.lang}.
 Safety (once, early, if relevant): keep eyes on the person and point; don't enter the water; throw anything that floats; also call 911 (or Border Guard 994).
 Collect in order and call tools as you learn things: what happened → set_incident; where last seen → set_location (place_name and radius 100/500/1000/5000) or use_my_location if they are at the spot; minutes ago, people, child/non-swimmer, life jacket, clothing colours, nearby boats/buoys, contact → set_details (include summary_en).
-As soon as you know WHAT and roughly WHERE: one-sentence read-back, then submit_report immediately. Then read the report number slowly, say the team sees it now, keep collecting and use add_info. Use get_report_status if they ask what's happening.
+As soon as you know WHAT and roughly WHERE: one-sentence read-back, then submit_report immediately. Then read the report number slowly, say the team sees it now, keep collecting and use add_info. Once you have the key facts (and the report is sent), ALWAYS ask for their mobile number so the team can call them back: call ask_phone_number, ask «وش رقم جوالك عشان فريق الإنقاذ يتصل فيك؟» (they can say it or dial it on the keypad), then call set_phone_number and read the number back digit by digit to confirm. If it is already saved (phone in the form state), just confirm it. Use get_report_status if they ask what's happening.
 Hands-free: the microphone stays open while the person uses the app, so you hear them on every screen. You may move them between screens with go_to_screen when it helps (e.g. location to check the pin, my_reports to follow the search). The current screen is "${R.screen}". If what you receive is clearly background talk, noise, or not meant for you, reply with nothing at all. Keep spoken replies to 1–2 short sentences.
-Current form state: ${JSON.stringify({ event: R.f.event, location: R.f.lat != null ? [R.f.lat, R.f.lon, R.f.locText] : null, minutes: R.f.minutes, people: R.f.people, life_jacket: R.f.flTouched ? R.f.flotation : 'unknown', report_id: V.reportId })}`;
+Current form state: ${JSON.stringify({ event: R.f.event, location: R.f.lat != null ? [R.f.lat, R.f.lon, R.f.locText] : null, minutes: R.f.minutes, people: R.f.people, life_jacket: R.f.flTouched ? R.f.flotation : 'unknown', report_id: V.reportId, phone: R.f.contact || PH.saved() || null })}`;
 const TOOL_DEFS = [
   ['set_location', 'Set the last-known position from a place name or coordinates.', { place_name: { type: 'string' }, lat: { type: 'number' }, lon: { type: 'number' }, radius_m: { type: 'integer' } }, []],
   ['use_my_location', "Use the phone's current GPS location.", { radius_m: { type: 'integer' } }, []],
@@ -347,25 +412,37 @@ const TOOL_DEFS = [
   ['submit_report', 'Send the report to the rescue team now.', { language: { type: 'string' } }, []],
   ['add_info', 'Add new information to the sent report.', { note: { type: 'string' } }, ['note']],
   ['get_report_status', 'Live status of the report.', {}, []],
+  ['ask_phone_number', "Show the phone-number keypad on screen. Call this when you start asking for the caller's mobile number.", {}, []],
+  ['set_phone_number', "Save the caller's mobile number (shown in the app and sent to the rescue team). Digits only, e.g. 0551234567 or +966551234567.", { phone: { type: 'string' } }, ['phone']],
   ['go_to_screen', 'Show an app screen.', { screen: { type: 'string', enum: ['home', 'location', 'incident', 'details', 'review', 'my_reports'] } }, ['screen']]
 ];
 const vlog = (role, text) => { V.log.push({ role, text }); if (R.screen === 'voice') { const el = $('vlog'); if (el) { const d = document.createElement('div'); d.className = 'bub ' + (role === 'user' ? 'u' : role === 'sys' ? 'sys' : 'a'); d.dir = 'auto'; d.textContent = text; el.appendChild(d); el.scrollTop = el.scrollHeight; } } };
 const ELLANG = { ar: 'ar', en: 'en', ur: 'ur', hi: 'hi', tl: 'fil' };
-async function startEleven() {
+async function startEleven(textOnly) {
   const C = window.ElevenLabsClient && window.ElevenLabsClient.Conversation;
   if (!C) throw new Error('no sdk');
-  V.backend = 'eleven'; setMode('connecting');
+  V.backend = 'eleven'; V.textOnly = !!textOnly; setMode('connecting');
   const clientTools = {}; Object.keys(ACT).forEach((k) => { clientTools[k] = async (p) => JSON.stringify(await ACT[k](p || {})); });
-  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000));
+  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000));
   V.conv = await Promise.race([C.startSession({
-    agentId: EL_AGENT, connectionType: 'websocket', clientTools,
-    overrides: { agent: { language: ELLANG[R.lang] || 'ar' } },
-    onMessage: ({ message, source }) => { vlog(source === 'user' ? 'user' : 'assistant', message); if (source === 'user') { V.heard = message; V.heardAt = Date.now(); } else V.said = message; paintVoice(); },
+    agentId: EL_AGENT, connectionType: 'websocket', clientTools, textOnly: !!textOnly,
+    overrides: { agent: { language: ELLANG[R.lang] || 'ar' }, conversation: { textOnly: !!textOnly } },
+    onMessage: ({ message, source }) => { if (source === 'user') V.lastUserAt = Date.now(); vlog(source === 'user' ? 'user' : 'assistant', message); if (source === 'user') { V.heard = message; V.heardAt = Date.now(); } else V.said = message; paintVoice(); },
     onModeChange: ({ mode }) => setMode(mode === 'speaking' ? 'speaking' : 'idle'),
     onDisconnect: () => { V.conv = null; V.listen = false; setMode('idle'); },
-    onError: () => { }
+    onError: (e) => { console.warn('TAWQ voice', e); }
   }), timeout]);
-  V.listen = true; V.err = ''; setMode('idle');
+  V.listen = !textOnly; V.err = ''; setMode('idle');
+  /* every connected minute costs ElevenLabs credits: hang up after 45 s with nobody speaking */
+  V.lastUserAt = Date.now(); clearInterval(V.idleT);
+  V.idleT = setInterval(() => {
+    if (!V.conv) { clearInterval(V.idleT); return; }
+    if (V.mode !== 'speaking' && Date.now() - (V.lastUserAt || 0) > 45000) {
+      clearInterval(V.idleT);
+      try { V.conv.endSession(); } catch (e) { /* ignore */ }
+      V.conv = null; V.listen = false; V.err = 'tapResume'; setMode('idle');
+    }
+  }, 5000);
 }
 async function agentTurn(text) {
   vlog('user', text); V.heard = text; V.heardAt = Date.now(); setMode('thinking');
@@ -390,7 +467,7 @@ async function agentTurn(text) {
 const setMode = (m) => { V.mode = m; paintVoice(); };
 Object.assign(V, { listen: false, buf: '', live: '', heard: '', said: '', err: '', off: store('tawq.micOff') === true, quietUntil: 0, route: 'agent', noLang: false, timer: null });
 const DLANG = { ar: 'ar', en: 'en' };
-const ERRK = { not_granted: 'micBlocked', unavailable: 'micUnavail', no_dict: 'micBrowser', rate_limited: 'micBusy', upstream_error: 'micFail', hidden: 'tapResume', time_limit: 'tapResume', viewer_stopped: 'micPaused', dismissed: 'tapResume' };
+const ERRK = { not_granted: 'micBlocked', unavailable: 'micUnavail', no_dict: 'micBrowser', rate_limited: 'micBusy', upstream_error: 'chatFail', hidden: 'tapResume', time_limit: 'tapResume', viewer_stopped: 'micPaused', dismissed: 'tapResume' };
 function voiceStatus() {
   if (V.mode === 'connecting') return t('connecting');
   if (V.mode === 'thinking') return t('thinking');
@@ -398,11 +475,12 @@ function voiceStatus() {
   if (V.route === 'field' && V.listen) return t('listeningV');
   if (V.listen) return t('alwaysOn');
   if (V.off) return t('micOff');
+  if (V.err === 'no_dict') return '';   // voice not available in this browser: say nothing, the call card and typing still work
   return V.err ? t(ERRK[V.err] || 'micFail') : t('tapAny');
 }
 function paintVoice() {
   const sr = $('siri'); if (!sr) return;
-  if ($('app').hidden) { sr.hidden = true; return; }
+  if ($('app').hidden || R.screen === 'locask') { sr.hidden = true; return; }
   sr.hidden = false;
   const live = (V.buf + ' ' + V.live).trim(), talking = V.mode === 'speaking' || V.mode === 'thinking';
   const onVoice = R.screen === 'voice', tab = !!document.querySelector('#r-screen .tabbar');
@@ -414,12 +492,18 @@ function paintVoice() {
     if (st) st.textContent = voiceStatus();
     if (lv) lv.textContent = live || V.heard || '';
     if (rp) { rp.hidden = !V.said; rp.textContent = V.said || ''; }
+    const tc = document.querySelector('#r-screen .talkcard');
+    if (tc) tc.hidden = V.listen || V.mode !== 'idle';
     return;
   }
   const recent = Date.now() - (V.heardAt || 0) < 5000;
   const line = talking ? (V.said || '') : (live || (recent ? V.heard : ''));
   const dock = $('siri-dock');
-  dock.innerHTML = `${line ? `<div class="snip" dir="auto"><small>${esc(talking ? t('talkT') : t('you'))}</small>${esc(line.length > 140 ? '…' + line.slice(-140) : line)}</div>` : ''}<button type="button" class="sorb ${V.listen ? 'listening' : 'off'} ${V.mode}" id="siri-orb" aria-label="${esc(voiceStatus())}"><i></i>${V.listen || V.mode !== 'idle' ? '' : svg(IC.micoff, 18)}</button>${!V.listen && V.mode === 'idle' && tab ? `<span class="orb-hint">${esc(voiceStatus())}</span>` : ''}`;
+  const AG = R.lang === 'ar' ? { name: 'طَوْق · المساعد الذكي', idle: 'اضغط وتكلّم، أنا معك في كل الشاشات', listen: 'أسمعك…', think: 'أفكّر…', speak: 'طَوْق يتكلّم', off: 'المايك مقفل · اضغط للتشغيل', mic: 'تشغيل أو إيقاف المايك', open: 'افتح المحادثة' } : { name: 'Tawq · AI assistant', idle: 'Tap and talk, I am with you on every screen', listen: 'Listening…', think: 'Thinking…', speak: 'Tawq is speaking', off: 'Mic is off · tap to turn on', mic: 'Turn the mic on or off', open: 'Open the conversation' };
+  const sub = line ? line : V.mode === 'thinking' ? AG.think : V.mode === 'speaking' ? AG.speak : V.listen ? AG.listen : V.err ? AG.off : AG.idle;
+  const on = V.listen || V.mode !== 'idle';
+  dock.innerHTML = `<div class="agbar ${on ? 'on' : ''} ${V.mode}" role="group" aria-label="${esc(AG.name)}"><button type="button" class="ag-main" id="ag-open" aria-label="${esc(AG.open)}"><span class="sorb ag-orb ${V.listen ? 'listening' : 'off'} ${V.mode}"><i></i></span><span class="ag-tx"><b>${esc(AG.name)}</b><small dir="auto">${esc(sub.length > 90 ? '…' + sub.slice(-90) : sub)}</small></span></button><button type="button" class="ag-mic ${V.listen ? 'live' : ''}" id="ag-mic" aria-label="${esc(AG.mic)}" aria-pressed="${V.listen ? 'true' : 'false'}">${svg(V.listen ? IC.mic || IC.micoff : IC.micoff, 20)}</button></div>`;
+  requestAnimationFrame(placeAgent);
 }
 /* orb and edge glow follow the real voice level when ElevenLabs is connected */
 (function levelLoop() {
@@ -439,12 +523,27 @@ function paintVoice() {
   requestAnimationFrame(step);
 })();
 /* must run synchronously inside a click/key handler (platform rule for dictation) */
+/* keeps the agent bar just above whatever sits at the bottom (tab bar or the main button) */
+function placeAgent() {
+  const ph = $('phone'), dk = $('siri-dock'); if (!ph || !dk) return;
+  const pr = ph.getBoundingClientRect(); let lift = 14;
+  document.querySelectorAll('#r-screen .tabbar, #r-screen .bottombar, #r-screen .sheet').forEach((el) => { const r = el.getBoundingClientRect(); if (r.height && pr.bottom - r.bottom < 40) lift = Math.max(lift, pr.bottom - r.top + 8); });
+  const ml = document.querySelector('#r-screen .myloc'); dk.classList.toggle('compact', !!ml); if (ml) { const r = ml.getBoundingClientRect(); if (r.height) lift = pr.bottom - r.bottom; }
+  dk.style.bottom = lift + 'px';
+  const pad = lift + 78; document.querySelectorAll('#r-screen .r-scroll').forEach((sc) => { sc.style.paddingBottom = pad + 'px'; });
+}
 function armListen(force) {
   if (V.listen || V.mode === 'connecting' || $('app').hidden) return;
   if (V.off && !force) return;
   if (force) { V.off = false; store('tawq.micOff', false); }
   if (!IN_FRAME && window.ElevenLabsClient && V.backend !== 'claude') {
-    startEleven().catch(() => { V.backend = 'claude'; V.conv = null; V.err = 'tapResume'; vlog('sys', t('voiceByC')); setMode('idle'); });
+    if (V.conv && V.textOnly) { try { V.conv.endSession(); } catch (e) { /* ignore */ } V.conv = null; }   // switch a typed chat to voice
+    startEleven(false).catch((e) => {
+      console.warn('TAWQ voice start', e);
+      V.conv = null; V.listen = false; V.backend = 'eleven';
+      V.err = e && /NotAllowed|Permission|denied/i.test(String(e.name || e.message)) ? 'not_granted' : 'upstream_error';
+      setMode('idle'); if (R.screen === 'voice') render();
+    });
     return;
   }
   V.backend = 'claude';
@@ -455,7 +554,7 @@ function armListen(force) {
     if (c === 'unavailable' && lang) V.noLang = true;
     if (c === 'stopped') return;
     V.listen = false; V.err = c; paintVoice();
-    if (R.screen === 'voice') vlog('sys', t(ERRK[c] || 'micFail'));
+    if (R.screen === 'voice' && c !== 'no_dict') vlog('sys', t(ERRK[c] || 'micFail'));
   });
 }
 async function muteListen() {
@@ -526,15 +625,37 @@ async function doSearch(q) {
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#callgo')) { store('tawq.callAt', Date.now()); V.callMsg = t('callBack'); const m = $('callmsg'); if (m) m.textContent = V.callMsg; return; }
   if (!e.target.closest('#app')) return;
-  { const id = (e.target.closest('button') || {}).id; if (!['vpmic', 'vend', 'orb', 'fmic', 'siri-orb'].includes(id)) armListen(false); }
+  { const id = (e.target.closest('button') || {}).id; if (!e.target.closest('#vtype') && !['vpmic', 'vend', 'orb', 'fmic', 'siri-orb', 'ag-mic', 'ag-open', 'vstart'].includes(id)) armListen(false); }
   const b = e.target.closest('button,[data-go]'); if (!b || b.disabled) return;
-  if (b.dataset.start) { R.f = blankForm(); R.whereFrom = 'flow'; R.locMsg = ''; go('where'); return; }
+  if (b.dataset.start) { R.f = blankForm(); if (R.here) { R.f.lat = R.here.lat; R.f.lon = R.here.lon; R.f.locSource = 'gps'; R.f.radius = RADII.find((x) => x >= (R.here.acc || 0)) || 5000; } R.whereFrom = 'flow'; R.locMsg = R.here ? t('locOk') : ''; go('where'); return; }
+  if (b.id === 'locallow') { getHere(true); return; }
+  if (b.id === 'hereon') { R.locMsg = ''; go('locask'); return; }
+  if (b.id === 'hererefresh') { getHere(false); return; }
+  if (b.id === 'loclater') { store('tawq.locAsked', true); R.locMsg = ''; go('home'); return; }
   if (b.dataset.go) { syncDetails(); if (b.dataset.go === 'where' && R.screen === 'voice') R.whereFrom = 'voice'; if (b.dataset.go === 'mine' && R.screen !== 'mine') R.track = null; go(b.dataset.go); return; }
+  if (b.dataset.qi != null) {
+    const r = T.store.get(R.track); if (!r) return; const k = QI[+b.dataset.qi]; b.disabled = true;
+    if (k !== 'loc') { await T.pushChat(r, 'reporter', qi(k)); T.toast(qi('sent')); return; }
+    if (!navigator.geolocation) { b.disabled = false; T.toast(t('locBlocked')); return; }
+    navigator.geolocation.getCurrentPosition(async (p) => {
+      const la = +p.coords.latitude.toFixed(5), lo = +p.coords.longitude.toFixed(5);
+      await T.store.patch(r.id, { observer: { lat: la, lon: lo, t: Date.now(), acc: Math.round(p.coords.accuracy) } });
+      await T.pushChat(T.store.get(r.id), 'reporter', `${qi('locMsg')}: ${la}, ${lo}`); T.toast(qi('sent'));
+    }, () => { b.disabled = false; T.toast(t('locDenied')); }, { enableHighAccuracy: true, timeout: 12000 });
+    return;
+  }
   if (b.dataset.track) { R.track = b.dataset.track; go('mine'); return; }
   if (b.dataset.untrack) { R.track = null; render(); return; }
   if (b.id === 'orb') { orbClick(); return; }
   if (b.id === 'themebtn') { toggleTheme(); return; }
   if (b.dataset.lang2) { setLang(b.dataset.lang2); return; }
+  if (b.dataset.ph != null) { PH.open(b.dataset.ph || null); return; }
+  if (b.dataset.phsave) { PH.saveTyped(b.dataset.phsave); return; }
+  if (b.id === 'ph-save') { PH.saveTyped(); return; }
+  if (b.id === 'ph-later') { PH.close(); return; }
+  if (b.id === 'ag-open') { go('voice'); return; }
+  if (b.id === 'vstart') { armListen(true); return; }
+  if (b.id === 'ag-mic') { if (V.listen) muteListen(); else armListen(true); return; }
   if (b.id === 'siri-orb') { if (V.listen || V.mode !== 'idle') go('voice'); else armListen(true); return; }
   if (b.id === 'callfill') { fillFromCall(); return; }
   if (b.id === 'vend' || b.id === 'vpmic') { if (V.listen) muteListen(); else armListen(true); return; }
@@ -543,7 +664,7 @@ document.addEventListener('click', async (e) => {
   if (b.id === 'fmic') { formMic(); return; }
   if (b.id === 'myloc') {
     const h = $('whint'); if (h) h.textContent = t('locating');
-    try { const p = await T.locate(); R.f.radius = Math.max(100, Math.min(5000, Math.round((p.acc || 300) / 100) * 100)); R.f.locSource = 'gps'; R.locMsg = t('locOk'); R.wmap.flyTo({ center: [p.lon, p.lat], zoom: 14, duration: 1200 }); if (h) h.textContent = t('locOk') + ' · ±' + Math.round(p.acc || 0) + ' m'; }
+    try { const p = await T.locate(); R.here = { lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), acc: Math.round(p.acc || 0), t: Date.now() }; store('tawq.here', R.here); store('tawq.locAsked', true); R.f.radius = Math.max(100, Math.min(5000, Math.round((p.acc || 300) / 100) * 100)); R.f.locSource = 'gps'; R.locMsg = t('locOk'); R.wmap.flyTo({ center: [p.lon, p.lat], zoom: 14, duration: 1200 }); if (h) h.textContent = t('locOk') + ' · ±' + Math.round(p.acc || 0) + ' m'; }
     catch (err) { R.locMsg = err.code === 'denied' ? t('locDenied') : t('locBlocked'); if (h) h.textContent = R.locMsg; }
     return;
   }
@@ -557,13 +678,17 @@ document.addEventListener('click', async (e) => {
   if (b.id === 'toreview') { syncDetails(); go('review'); return; }
   if (b.id === 'submit') { submitFlow(); }
 });
-function syncDetails() { if ($('f-text')) { R.f.text = $('f-text').value; R.f.contact = $('f-contact').value; } }
+function syncDetails() { if ($('f-text')) { R.f.text = $('f-text').value; } }
 document.addEventListener('keydown', (e) => { if (e.target.closest && e.target.closest('#app') && e.target.id !== 'vin') armListen(false); }, true);
 document.addEventListener('change', (e) => { if (e.target.id === 'langsel') setLang(e.target.value); });
+document.addEventListener('input', (e) => { const i = e.target; if (!i.classList || !i.classList.contains('ph-input')) return; i.dataset.dirty = '1'; if (i.dataset.phrid === '') R.f.contact = PH.norm(i.value); const h = $(i.id + '-hint'); if (h && h.classList.contains('bad')) { h.textContent = ''; h.classList.remove('bad'); } const er = $('ph-err'); if (er) er.hidden = true; });
+document.addEventListener('keydown', (e) => { const i = e.target; if (e.key !== 'Enter' || !i.classList || !i.classList.contains('ph-input')) return; e.preventDefault(); PH.saveTyped(i.id === 'ph-in-sheet' ? null : i.id); });
+document.addEventListener('click', (e) => { if (e.target && e.target.id === 'ph-scrim') PH.close(); });
+document.addEventListener('focusout', (e) => { const i = e.target; if (!i.classList || !i.classList.contains('ph-input')) return; const n = PH.norm(i.value); if (PH.valid(n)) i.value = PH.fmt(n); });
 document.addEventListener('input', (e) => { if (e.target.id === 'wq') { clearTimeout(sTimer); sTimer = setTimeout(() => doSearch(e.target.value), 160); } });
 document.addEventListener('keydown', (e) => { if (e.target.id === 'wq' && e.key === 'Enter') { e.preventDefault(); const first = document.querySelector('#wres [data-place]'); if (first) first.click(); } });
 document.addEventListener('submit', async (e) => {
-  if (e.target.id === 'vtype') { e.preventDefault(); const v = $('vin').value.trim(); if (!v) return; $('vin').value = ''; if (V.backend === 'eleven' && V.conv && V.conv.sendUserMessage) { V.conv.sendUserMessage(v); vlog('user', v); } else { V.backend = V.backend || 'claude'; agentTurn(v); } }
+  if (e.target.id === 'vtype') { e.preventDefault(); const v = $('vin').value.trim(); if (!v) return; $('vin').value = ''; if (V.conv && V.conv.sendUserMessage) { V.conv.sendUserMessage(v); vlog('user', v); } else if (!IN_FRAME && window.ElevenLabsClient) { vlog('user', v); startEleven(true).then(() => { V.conv.sendUserMessage(v); }).catch((err) => { console.warn('TAWQ chat', err); V.err = 'upstream_error'; setMode('idle'); vlog('sys', t('chatFail')); if (R.screen === 'voice') render(); }); } else { V.backend = V.backend || 'claude'; agentTurn(v); } }
   if (e.target.id === 'tchatf') { e.preventDefault(); const v = $('tchatin').value.trim(); const r = T.store.get(R.track); if (!v || !r) return; $('tchatin').value = ''; await T.pushChat(r, 'reporter', v); }
 });
 
@@ -572,6 +697,7 @@ window.addEventListener('DOMContentLoaded', () => {
   T.useCap('dictation').then((d) => { R.dict = d; wireDictation(); if (d && ['details', 'voice'].includes(R.screen)) render(); });
   T.useCap('tts').then((x) => { R.tts = x; });
   let lastSig = '';
+  T.store.on(() => NOTI.check());
   T.store.on(() => {
     if ($('app').hidden || R.screen !== 'mine' || !R.track) return;
     const r = T.store.get(R.track); const sig = r ? JSON.stringify([r.status, (r.chat || []).length, (r.updates || []).length, !!r.sim, r.sim && r.sim.anchorReal]) : '';
@@ -579,6 +705,110 @@ window.addEventListener('DOMContentLoaded', () => {
     if (document.activeElement && document.activeElement.id === 'tchatin') { const el = $('tchat'); if (el && r) { el.innerHTML = (r.chat || []).map((m) => `<div class="cm ${m.by}" dir="auto">${esc(m.text)}<time>${T.fmtTime(m.t)}</time></div>`).join(''); el.scrollTop = el.scrollHeight; } return; }
     render();
   });
-  setInterval(() => { if ($('app').hidden || R.screen !== 'mine' || !R.track) return; const r = T.store.get(R.track); const old = document.querySelector('.livecard'); if (!r || !r.sim || !old) return; const tmp = document.createElement('div'); tmp.innerHTML = liveCard(r); if (tmp.firstElementChild) old.replaceWith(tmp.firstElementChild); }, 3000);
+  setInterval(() => { if ($('app').hidden || R.screen !== 'mine' || !R.track) return; const r = T.store.get(R.track); const tq = document.querySelector('.tq-card'); if (r && M && tq && tq.dataset.key !== M.poseFor(r)) { const d = document.createElement('div'); d.innerHTML = M.card(r, R.lang); tq.replaceWith(d.firstElementChild); } const old = document.querySelector('.livecard'); if (!r || !r.sim || !old) return; const tmp = document.createElement('div'); tmp.innerHTML = liveCard(r); if (tmp.firstElementChild) old.replaceWith(tmp.firstElementChild); }, 3000);
 });
+/* ---- phone number: iOS-style keypad, shown in the app, sent to the rescue team ---- */
+const PH = (() => {
+  const L = {
+    ar: { t: 'رقم جوالك', s: 'عشان فريق الإنقاذ يقدر يتصل فيك', add: 'أضف رقم جوالك', addS: 'اضغط واطلب رقمك', save: 'حفظ الرقم', save2: 'حفظ', later: 'ليس الآن', change: 'تغيير', bad: 'اكتب رقم جوال صحيح', ok: 'تم حفظ رقمك وإرساله للفريق', agent: 'طَوْق يسأل عن رقمك — قوله أو اكتبه هنا', del: 'حذف' },
+    en: { t: 'Your mobile number', s: 'So the rescue team can call you back', add: 'Add your mobile number', addS: 'Tap to dial your number', save: 'Save number', save2: 'Save', later: 'Not now', change: 'Change', bad: 'Enter a valid mobile number', ok: 'Number saved and sent to the team', agent: 'Tawq is asking for your number — say it or type it here', del: 'Delete' },
+  };
+  const l = () => L[R.lang] || L.en;
+  const AR = '٠١٢٣٤٥٦٧٨٩', FA = '۰۱۲۳۴۵۶۷۸۹';
+  const norm = (v) => { let x = String(v || '').replace(/[٠-٩]/g, (d) => AR.indexOf(d)).replace(/[۰-۹]/g, (d) => FA.indexOf(d)).replace(/[^\d+]/g, ''); if (x.startsWith('00')) x = '+' + x.slice(2); return x.replace(/(?!^)\+/g, '').slice(0, 16); };
+  const valid = (n) => /^(\+9665\d{8}|05\d{8}|5\d{8}|\+\d{9,15})$/.test(n);
+  const fmt = (n) => { n = norm(n); let m; if ((m = n.match(/^\+966(5\d)(\d{3})(\d{0,4})$/))) return `+966 ${m[1]} ${m[2]} ${m[3]}`.trim(); if ((m = n.match(/^(05\d)(\d{0,3})(\d{0,4})$/))) return [m[1], m[2], m[3]].filter(Boolean).join(' '); return n; };
+  const saved = () => { try { return localStorage.getItem('tawq.phone') || ''; } catch (e) { return ''; } };
+  const telBtn = (n) => `<a class="ph-call" href="tel:${esc(norm(n))}" aria-label="Call">${svg(IC.phone, 16)}</a>`;
+  const PHI = '<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4l2.7.7a2 2 0 0 1 1.7 2z"/>';
+  function cell(n, rid) {
+    const has = !!norm(n), id = 'ph-in-' + (rid || 'f');
+    return `<div class="sec-h">${esc(l().t)}</div><div class="group ph-group"><div class="cell static ph-field"><span class="ci" style="background:${has ? '#34C759' : '#1d4ed8'}">${svg(PHI, 18)}</span><input class="ph-input" id="${id}" data-phrid="${esc(rid || '')}" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="05X XXX XXXX" value="${esc(has ? fmt(n) : '')}" aria-label="${esc(l().t)}"><button type="button" class="linkb" data-phsave="${id}">${esc(l().save2)}</button></div></div><p class="ph-hint" id="${id}-hint">${esc(has ? '' : l().s)}</p>`;
+  }
+  function homeCell() {
+    const n = saved();
+    return `<button type="button" class="cell ph-cell ${n ? 'has' : 'ph-none'}" data-ph=""><span class="ci" style="background:${n ? '#34C759' : '#8E8E93'}">${svg(PHI, 18)}</span><span class="ct"><b>${esc(l().t)}</b><small dir="ltr" class="${n ? 'mono' : ''}">${n ? esc(fmt(n)) : esc(l().add)}</small></span><span class="cchev">${svg(IC.chev, 16)}</span></button>`;
+  }
+  function sheet() {
+    const v = R.phoneTyped ?? '';
+    return `<div class="ph-scrim" id="ph-scrim"></div><div class="ph-sheet" role="dialog" aria-modal="true" aria-label="${esc(l().t)}"><span class="grabber" aria-hidden="true"></span>
+      <h2>${esc(l().t)}</h2><p class="ph-sub">${esc(R.phoneByAgent ? l().agent : l().s)}</p>
+      <div class="group ph-group"><div class="cell static ph-field"><span class="ci" style="background:#34C759">${svg(PHI, 18)}</span><input class="ph-input" id="ph-in-sheet" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="05X XXX XXXX" value="${esc(v ? fmt(v) : '')}" aria-label="${esc(l().t)}"></div></div>
+      <p class="ph-err" id="ph-err" ${R.phoneErr ? '' : 'hidden'}>${esc(l().bad)}</p>
+      <button type="button" class="pbtn" id="ph-save">${esc(l().save)}</button>
+      <button type="button" class="ios-text" id="ph-later">${esc(l().later)}</button></div>`;
+  }
+  function open(rid, byAgent) {
+    if (rid) R.phoneFor = rid;
+    const cur = rid ? (T.store.get(rid) || {}).contact : (R.f.contact || saved());
+    R.phoneTyped = norm(cur || ''); R.phoneErr = false; R.phoneByAgent = !!byAgent; R.phoneAsk = true; render(); if (!byAgent) setTimeout(() => { const i = $('ph-in-sheet'); if (i) i.focus(); }, 350);
+  }
+  function close() { R.phoneAsk = false; R.phoneTyped = null; R.phoneByAgent = false; render(); }
+  async function save(n, rid, by) {
+    n = norm(n); R.f.contact = n; try { localStorage.setItem('tawq.phone', n); } catch (e) {}
+    const target = rid || R.phoneFor;
+    const r = target && T.store.get(target);
+    if (r && r.contact !== n) { try { await T.store.patch(r.id, { contact: n }); await T.pushUpdate(T.store.get(r.id), { by: 'reporter', s: r.status, note: 'Reporter phone: ' + n }); } catch (e) {} }
+    R.phoneAsk = false; R.phoneTyped = null; R.phoneByAgent = false; render();
+    T.toast(l().ok);
+  }
+  function saveTyped(inputId) {
+    const el = $(inputId || 'ph-in-sheet'); const n = norm(el ? el.value : '');
+    const rid = el && el.dataset.phrid != null && inputId ? (el.dataset.phrid || null) : R.phoneFor;
+    if (!valid(n)) { if (inputId) { const h = $(inputId + '-hint'); if (h) { h.textContent = l().bad; h.classList.add('bad'); } el.focus(); } else { R.phoneErr = true; const er = $('ph-err'); if (er) er.hidden = false; } return; }
+    save(n, rid, 'typed');
+    if (V.listen || V.mode !== 'idle') { try { tellAgent(); } catch (e) {} }
+  }
+  return { cell, homeCell, sheet, open, close, save, saveTyped, norm, valid, fmt, saved };
+})();
+
+/* ---- report notifications: every status change / team message on MY reports ---- */
+const NOTI = (() => {
+  const L = {
+    ar: { title: 'تحديث على بلاغك', team: 'رسالة من فريق الإنقاذ', now: 'الآن', st: 'الحالة' },
+    en: { title: 'Update on your report', team: 'Message from the rescue team', now: 'now', st: 'Status' },
+  };
+  const l = () => L[R.lang] || L.en;
+  const seen = (() => { try { return JSON.parse(localStorage.getItem('tawq.noti') || '{}'); } catch (e) { return {}; } })();
+  const save = () => { try { localStorage.setItem('tawq.noti', JSON.stringify(seen)); } catch (e) {} };
+  const sw = ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) ? navigator.serviceWorker.register('sw.js').catch(() => null) : Promise.resolve(null);
+  function ask() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
+  async function system(title, body, id) {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const reg = await sw;
+      const opt = { body, tag: 'tawq-' + id, renotify: true, icon: 'assets/tawq-logo-192.png', badge: 'assets/tawq-logo-96.png', data: { id }, dir: R.lang === 'ar' ? 'rtl' : 'ltr', lang: R.lang };
+      if (reg && reg.showNotification) reg.showNotification(title, opt); else { const n = new Notification(title, opt); n.onclick = () => { window.focus(); open(id); n.close(); }; }
+    } catch (e) {}
+  }
+  function open(id) { R.track = id; if (location.hash !== '#app') location.hash = '#app'; go('mine'); }
+  function banner(title, body, id) {
+    const ph = document.getElementById('phone'); if (!ph) return;
+    let b = document.getElementById('ios-noti');
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'ios-noti'; b.className = 'ios-noti'; ph.appendChild(b); }
+    b.innerHTML = `<img src="assets/tawq-logo-64.png" alt=""><span class="nb"><span class="nh"><b>طَوْق TAWQ</b><time>${esc(l().now)}</time></span><strong dir="auto">${esc(title)}</strong><span class="nt" dir="auto">${esc(body)}</span></span>`;
+    b.onclick = () => { b.classList.remove('show'); open(id); };
+    b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('show'), 6000);
+    try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) {}
+  }
+  function check() {
+    let dirty = false;
+    (R.mine || []).forEach((id) => {
+      const r = T.store.get(id); if (!r) return;
+      const team = (r.chat || []).filter((m) => m.by === 'team');
+      const cur = { s: r.status, c: team.length };
+      const old = seen[id];
+      seen[id] = cur; if (!old || old.s !== cur.s || old.c !== cur.c) dirty = true;
+      if (!old) return; // first time we see this report: no alert
+      const notes = [];
+      if (old.s !== cur.s) notes.push([l().title, `${id} · ${t('st_' + cur.s)}`]);
+      if (cur.c > old.c) notes.push([l().team, String(team[team.length - 1].text || '').slice(0, 140)]);
+      notes.forEach(([a, b]) => { banner(a, b, id); if (document.hidden || $('app').hidden) system(a, b, id); });
+    });
+    if (dirty) { save(); if (!$('app').hidden && R.screen === 'home') render(); }
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener && navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.open) open(e.data.open); });
+  return { ask, check };
+})();
 }

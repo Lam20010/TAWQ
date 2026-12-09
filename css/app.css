@@ -8,7 +8,7 @@
 .phone{
   --ink:#0b1b29; --label2:rgba(60,60,67,.62); --label3:rgba(60,60,67,.3); --sep:rgba(60,60,67,.18);
   --bg:#FBF8F0; --cell:#fff; --fill:rgba(118,118,128,.12);
-  --abyss:#061826; --steel:#1C4E75; --teal:#2FA0C6; --surf:#58C9F3; --mist:#BDE5FF; --yellow:#F5C542; --red:#E5484D;
+  --abyss:#061826; --steel:#1C4E75; --teal:#2FA0C6; --surf:#58C9F3; --mist:#BDE5FF; --yellow:#38bdf8; --red:#E5484D;
   --tint:#946600; --lvl:0; --y1:#FFD233; --y2:#FFC21A; --y3:#FFF3C4; --yd:#1d1606;
   width:100%;max-width:400px;height:min(860px,calc(100vh - 70px));min-height:640px;
   background:var(--bg);color:var(--ink);border-radius:52px;border:10px solid #050d14;outline:1.5px solid #2a3a48;
@@ -309,55 +309,57 @@
 .phone .cellsel{border:0;background:transparent;font:inherit;font-size:17px;color:var(--label2);cursor:pointer;text-align:end;max-width:50%}
 
 /* ---------- dark mode (black + yellow) ---------- */
-html[data-theme=dark] .phone{--ink:#FFF7E0;--label2:rgba(255,247,224,.62);--label3:rgba(255,247,224,.3);--sep:rgba(255,255,255,.1);--bg:#0B0A07;--cell:#1A1812;--fill:rgba(255,255,255,.09);--tint:#FFC21A;background:var(--bg);color:var(--ink);border-color:#000}
+html[data-theme=dark] .phone{--ink:#e6eefa;--label2:rgba(214,228,247,.68);--label3:rgba(214,228,247,.38);--sep:rgba(255,255,255,.1);--bg:#071a33;--cell:#0f2a4d;--fill:rgba(255,255,255,.09);--tint:#7cb8ff;background:var(--bg);color:var(--ink);border-color:#000}
 html[data-theme=dark] .phone .sbar{color:#fff}
-html[data-theme=dark] .phone .navbar{background:rgba(20,18,13,.85);border-bottom-color:var(--sep)}
+html[data-theme=dark] .phone .navbar{background:rgba(7,26,51,.85);border-bottom-color:var(--sep)}
 html[data-theme=dark] .phone .navbar.dark{background:transparent}
-html[data-theme=dark] .phone .tabbar{background:rgba(20,18,13,.9);border-top-color:var(--sep)}
-html[data-theme=dark] .phone .tabbar button{color:#8a8372}
+html[data-theme=dark] .phone .tabbar{background:rgba(7,26,51,.9);border-top-color:var(--sep)}
+html[data-theme=dark] .phone .tabbar button{color:#7d95b5}
 html[data-theme=dark] .phone .tabbar button[aria-current=page]{color:var(--y1)}
 html[data-theme=dark] .phone .tabbar button[aria-current=page] svg{color:var(--yd)}
-html[data-theme=dark] .phone button.cell:active,html[data-theme=dark] .phone a.cell:active{background:#26231a}
-html[data-theme=dark] .phone .cell[aria-pressed=true]{background:#2a2510}
-html[data-theme=dark] .phone .seg button[aria-pressed=true]{background:#3a3628;color:#fff;box-shadow:none}
+html[data-theme=dark] .phone button.cell:active,html[data-theme=dark] .phone a.cell:active{background:#12335c}
+html[data-theme=dark] .phone .cell[aria-pressed=true]{background:#163a66}
+html[data-theme=dark] .phone .seg button[aria-pressed=true]{background:#173f6e;color:#fff;box-shadow:none}
 html[data-theme=dark] .phone .chips button{box-shadow:0 0 0 .5px var(--sep)}
-html[data-theme=dark] .phone .warnnote{background:#2a2510;color:#FFE38A}
-html[data-theme=dark] .phone .tawqcard{background:radial-gradient(120% 160% at 100% 0%,#3a2c00 0%,#1A1812 60%);border-color:#4a3a0a;color:var(--ink)}
-html[data-theme=dark] .phone .tawqcard .ct small{color:#cdbf95}
-html[data-theme=dark] .phone .siri-screen{background:radial-gradient(120% 60% at 50% 18%,#3d2e00 0%,#16130a 45%,#0B0A07 80%);color:var(--ink)}
+html[data-theme=dark] .phone .warnnote{background:#163a66;color:#9fd0ff}
+html[data-theme=dark] .phone .tawqcard{background:radial-gradient(120% 160% at 100% 0%,#143a6e 0%,#0f2a4d 60%);border-color:#1a4682;color:var(--ink)}
+html[data-theme=dark] .phone .tawqcard .ct small{color:#a9c3e4}
+html[data-theme=dark] .phone .siri-screen{background:radial-gradient(120% 60% at 50% 18%,#143a6e 0%,#0a213f 45%,#071a33 80%);color:var(--ink)}
 html[data-theme=dark] .phone .navbar.dark{color:var(--ink)}
 html[data-theme=dark] .phone .siri-live{color:#fff}
-html[data-theme=dark] .phone .siri-st,html[data-theme=dark] .phone .glass .gh,html[data-theme=dark] .phone .vhist summary,html[data-theme=dark] .phone .bub.sys{color:#cdbf95}
-html[data-theme=dark] .phone .siri-reply,html[data-theme=dark] .phone .glass,html[data-theme=dark] .phone .bub.a{background:#1A1812;border-color:#3a3420;color:var(--ink);box-shadow:none}
-html[data-theme=dark] .phone .fk{color:#b5a77e}
-html[data-theme=dark] .phone .fdot{border-color:#5a5236}
-html[data-theme=dark] .phone .gbtn{background:#2a2510;color:var(--y1)}
-html[data-theme=dark] .phone .glassbtn{background:#2a2510;color:var(--y1);box-shadow:none}
+html[data-theme=dark] .phone .siri-st,html[data-theme=dark] .phone .glass .gh,html[data-theme=dark] .phone .vhist summary,html[data-theme=dark] .phone .bub.sys{color:#a9c3e4}
+html[data-theme=dark] .phone .siri-reply,html[data-theme=dark] .phone .glass,html[data-theme=dark] .phone .bub.a{background:#0f2a4d;border-color:#1c4677;color:var(--ink);box-shadow:none}
+html[data-theme=dark] .phone .fk{color:#8fb0d8}
+html[data-theme=dark] .phone .fdot{border-color:#2f5d93}
+html[data-theme=dark] .phone .gbtn{background:#163a66;color:var(--y1)}
+html[data-theme=dark] .phone .glassbtn{background:#163a66;color:var(--y1);box-shadow:none}
 html[data-theme=dark] .phone .glassbtn.off{background:var(--y2);color:var(--yd)}
-html[data-theme=dark] .phone .typeto{background:rgba(26,24,18,.95);border-color:#3a3420}
+html[data-theme=dark] .phone .typeto{background:rgba(15,42,77,.95);border-color:#1c4677}
 html[data-theme=dark] .phone .typeto input{color:#fff}
-html[data-theme=dark] .phone .snip,html[data-theme=dark] .phone .orb-hint{background:rgba(26,24,18,.9);color:var(--ink)}
-html[data-theme=dark] .phone .snip small{color:#cdbf95}
+html[data-theme=dark] .phone .snip,html[data-theme=dark] .phone .orb-hint{background:rgba(15,42,77,.9);color:var(--ink)}
+html[data-theme=dark] .phone .snip small{color:#a9c3e4}
 html[data-theme=dark] .phone .pbtn{background:var(--y2);color:var(--yd)}
-html[data-theme=dark] .phone .pbtn:disabled{background:#2c2a22;color:#6e6754}
+html[data-theme=dark] .phone .pbtn:disabled{background:#163a66;color:#5d7aa0}
 html[data-theme=dark] .phone .rbtn.dark{background:var(--y2);color:var(--yd)}
-html[data-theme=dark] .phone .mic{background:#2a2510;color:var(--y1)}
-html[data-theme=dark] .phone .wsearch input,html[data-theme=dark] .phone .myloc,html[data-theme=dark] .phone .wres{background:rgba(26,24,18,.94);color:var(--ink)}
+html[data-theme=dark] .phone .mic{background:#163a66;color:var(--y1)}
+html[data-theme=dark] .phone .wsearch input,html[data-theme=dark] .phone .myloc,html[data-theme=dark] .phone .wres{background:rgba(15,42,77,.94);color:var(--ink)}
 html[data-theme=dark] .phone .myloc{color:var(--y1)}
-html[data-theme=dark] .phone .sheet{background:rgba(16,14,10,.95)}
-html[data-theme=dark] .phone .grabber{background:#4a4636}
-html[data-theme=dark] .phone .steps .d{background:#1A1812;border-color:#4a4636}
-html[data-theme=dark] .phone .steps li::before{background:#2c2a22}
-html[data-theme=dark] .phone .steps li.now .d{background:#1A1812}
-html[data-theme=dark] .phone .cm{background:#2c2a22;color:var(--ink)}
+html[data-theme=dark] .phone .sheet{background:rgba(7,26,51,.95)}
+html[data-theme=dark] .phone .grabber{background:#2a5689}
+html[data-theme=dark] .phone .steps .d{background:#0f2a4d;border-color:#2a5689}
+html[data-theme=dark] .phone .steps li::before{background:#163a66}
+html[data-theme=dark] .phone .steps li.now .d{background:#0f2a4d}
+html[data-theme=dark] .phone .cm{background:#163a66;color:var(--ink)}
 html[data-theme=dark] .phone .cm.reporter{background:var(--y1);color:var(--yd)}
-html[data-theme=dark] .phone .imsg{border-color:#3a3420}
-html[data-theme=dark] .phone .stpill{background:#2c2a22;color:var(--ink)}
-html[data-theme=dark] .phone .stpill.hot{background:#3a2e00;color:#FFD966}
+html[data-theme=dark] .phone .imsg{border-color:#1c4677}
+html[data-theme=dark] .phone .stpill{background:#163a66;color:var(--ink)}
+html[data-theme=dark] .phone .stpill.hot{background:#143a6e;color:#7cb8ff}
 html[data-theme=dark] .phone .stpill.ok{background:#0f3a1f;color:#7ee2a0}
-html[data-theme=dark] .phone .empty-ic{background:#1A1812}
-html[data-theme=dark] .phone .callcard{background:#2a2510;border-color:#5a4a12;color:var(--ink)}
-html[data-theme=dark] .phone .callcard p{color:#e0d3a8}
-html[data-theme=dark] .phone.darkscr{background:#0B0A07}
-html[data-theme=dark] .phone .sorb{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 40%,rgba(255,255,255,.25) 70%,rgba(255,255,255,0) 72%),#5a4300}
-html[data-theme=dark] .app-stage{background:radial-gradient(circle at 50% 0,#2a2208,#050403 70%)}
+html[data-theme=dark] .phone .empty-ic{background:#0f2a4d}
+html[data-theme=dark] .phone .callcard{background:#163a66;border-color:#1e4f8f;color:var(--ink)}
+html[data-theme=dark] .phone .callcard p{color:#cfe0f5}
+html[data-theme=dark] .phone.darkscr{background:#071a33}
+html[data-theme=dark] .phone .sorb{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 40%,rgba(255,255,255,.25) 70%,rgba(255,255,255,0) 72%),#1e4f8f}
+html[data-theme=dark] .app-stage{background:radial-gradient(circle at 50% 0,#11335f,#030c19 70%)}
+
+#app .siri-stage .writeself{display:flex;margin:6px auto 14px;width:auto;min-width:220px;max-width:90%;justify-content:center}

@@ -1,0 +1,215 @@
+/* TAWQ reporter app — clean iOS look (no mascot): system grouped background, white inset groups, one orange
+   primary button style everywhere, teal tint for links, translucent tab bar. Built on the iOS kit in app.css. */
+.phone{
+  --bg:#F2F2F7; --cell:#ffffff; --ink:#0b1f3a; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3); --sep:rgba(60,60,67,.16); --fill:rgba(118,118,128,.12);
+  --tint:#0b6bcb; --y1:#2563eb; --y2:#1d4ed8; --y3:#ffe6dc; --yd:#0b1f3a; --cta:#1d4ed8; --cta2:#d44c18;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;
+  background:var(--bg)
+}
+html:not([data-theme=dark]) .app-stage{background:linear-gradient(180deg,#e7eef1,#f4f7fc)}
+html:not([data-theme=dark]) .back-portal{color:#0b1f3a;border-color:#c7d3e3;background:#fff}
+html:not([data-theme=dark]) .phone{border-color:#0b1f3a;outline-color:#c7d3e3;box-shadow:0 30px 70px rgba(11,31,58,.25)}
+html[data-theme=dark] .phone{--tint:#5fc4cc;--cta:#2563eb;--cta2:#4f8ff5}
+
+/* header: large title */
+.phone .ios-top{padding:8px 16px 4px}
+.phone .ios-tools{display:flex;justify-content:flex-end;gap:8px;min-height:36px}
+.phone .ios-pill{position:relative;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;background:var(--fill);color:var(--tint);font-size:15px;font-weight:600}
+.phone .ios-pill select{position:absolute;inset:0;opacity:0;cursor:pointer}
+.phone .ios-round{width:34px;height:34px;border-radius:50%;border:0;background:var(--fill);color:var(--tint);display:grid;place-items:center;cursor:pointer}
+.phone .ios-title{display:flex;align-items:center;gap:12px;margin-top:8px}
+.phone .ios-title h1{margin:0;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:.01em}
+.phone .ios-title small{display:block;color:var(--label2);font-size:15px;margin-top:2px}
+.phone .r-pad>.group,.phone .r-pad>.ios-sos{margin-bottom:16px}
+
+/* the one main action: report an emergency */
+.phone .ios-sos{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 16px;border:0;border-radius:16px;background:var(--cta);color:#fff;text-align:start;cursor:pointer;box-shadow:0 8px 22px -10px rgba(29,78,216,.7)}
+.phone .ios-sos:active{background:var(--cta2);transform:scale(.99)}
+.phone .ios-sos b{display:block;font-size:19px;font-weight:700}
+.phone .ios-sos small{display:block;font-size:14px;opacity:.9;margin-top:2px}
+.phone .ios-sos-ic{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;flex:none}
+
+/* buttons: same shape everywhere */
+.phone .pbtn{min-height:52px;border-radius:14px;background:var(--cta);color:#fff;font-size:17px;font-weight:600}
+.phone .pbtn:active{background:var(--cta2)}
+.phone .pbtn.sosbtn{background:var(--cta)}
+.phone .pbtn:disabled{background:var(--fill);color:var(--label3)}
+.phone .rbtn{min-height:52px;border-radius:14px;background:var(--fill);color:var(--tint)}
+.phone .rbtn.yellow{background:var(--cta);color:#fff}
+.phone .rbtn.dark{background:#0b1f3a;color:#fff}
+.phone .ios-text{min-height:48px;border:0;background:none;color:var(--tint);font-size:17px;font-weight:600;cursor:pointer}
+.phone .cell .cv{color:var(--label2);font-size:15px}
+.phone .ci{border-radius:8px}
+
+/* chips, segments and steppers: iOS segmented style with the teal tint */
+.phone .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.phone .chips button{border-radius:18px;background:var(--cell);border:.5px solid var(--sep);color:var(--ink)}
+.phone .chips button[aria-pressed=true]{background:var(--tint);border-color:var(--tint);color:#fff}
+.phone .stepbar i{background:var(--cta)}
+
+/* tab bar: tinted icon + label, no pill */
+.phone .tabbar button[aria-current=page]{color:var(--cta)}
+.phone .tabbar button[aria-current=page] svg{background:none;padding:0;margin:0}
+
+/* location-first screen */
+.phone .ios-ask{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 28px 40px}
+.phone .ios-ask-ic{width:96px;height:96px;border-radius:50%;background:rgba(0,122,255,.12);color:#007AFF;display:grid;place-items:center;margin-bottom:22px}
+.phone .ios-ask h1{margin:0 0 10px;font-size:26px;font-weight:700}
+.phone .ios-ask p{margin:0;color:var(--label2);font-size:16px;line-height:1.5}
+.phone .ios-ask .ios-ask-msg{margin-top:12px;color:#d14343;font-size:14px;min-height:20px}
+.phone .ios-ask-act{width:100%;display:grid;gap:6px;margin-top:28px}
+
+/* "you are here" dot on the map, like Apple Maps */
+.ios-here{width:18px;height:18px;border-radius:50%;background:#007AFF;border:3px solid #fff;box-shadow:0 0 0 8px rgba(0,122,255,.18),0 1px 4px rgba(0,0,0,.3)}
+
+/* pin and search area on the where map use the brand orange instead of yellow */
+.phone .wpin::before{background:var(--cta)}
+
+/* ---- iOS pass 2: no floating orb, iOS cells for quick updates, calm Talk screen ---- */
+.phone .orb-hint{display:none!important}
+.phone .quickinfo{display:flex;flex-direction:column;gap:0;background:#fff;border-radius:12px;overflow:hidden;margin:0 0 12px}
+.phone .quickinfo .qi{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 16px;border:0;border-bottom:.5px solid #E5E5EA;background:#fff;color:#0b1f3a;font:inherit;font-size:16px;text-align:start;cursor:pointer;border-radius:0}
+.phone .quickinfo .qi:last-child{border-bottom:0}
+.phone .quickinfo .qi svg{color:var(--tint,#0b6bcb);flex:none}
+.phone .quickinfo .qi:active{background:#E5E5EA}
+.phone .quickinfo .qi.loc svg{color:#1d4ed8}
+.phone .siri-screen{background:#F2F2F7!important}
+.phone .siri-screen .card,.phone .siri-screen .callcard{background:#fff!important;border:0!important;border-radius:12px!important;box-shadow:none!important;outline:0!important}
+.phone .siri-screen .callcard::before,.phone .siri-screen .callcard::after{display:none!important}
+.phone .siri-st,.phone .siri-live{color:#6b7785!important}
+.phone .sorb.xl{box-shadow:0 0 40px rgba(11,107,203,.25)!important}
+.phone .sorb i{background:conic-gradient(from var(--a,0deg),#0b6bcb,#a5d1ff,#2563eb,#fff,#0b6bcb)!important}
+.phone .callcard .rbtn.dark{background:rgba(11,107,203,.12);color:#0b6bcb}
+.phone.darkscr{background:#F2F2F7!important}
+.phone .cell[aria-pressed=true]{background:rgba(11,107,203,.1)!important}
+.phone .gbtn,.phone .mic{background:rgba(11,107,203,.12)!important;color:#0b6bcb!important}
+.phone .sorb{background:radial-gradient(circle,rgba(255,255,255,0) 40%,rgba(255,255,255,.4) 70%,rgba(255,255,255,0) 72%),#cfeef0!important;box-shadow:0 8px 24px rgba(11,107,203,.25),inset 0 0 0 1px rgba(255,255,255,.6)!important}
+.phone .siri-screen .siri-top,.phone .siri-screen header{background:transparent!important;color:#0b1f3a!important}
+.phone .siri-screen .vlabel,.phone .siri-screen small{color:#6b7785!important}
+.phone .navbar.dark{color:#0b1f3a!important}.phone .navbar.dark small{color:#6b7785!important}
+.phone .siri-screen input,.phone .siri-screen .composer,.phone .siri-screen form{border-color:#E5E5EA!important;box-shadow:none!important}
+/* iOS-style notification banner */
+.phone{position:relative}
+.phone .ios-noti{position:absolute;z-index:60;top:52px;left:10px;right:10px;display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border:0;border-radius:20px;text-align:start;cursor:pointer;color:#0b1f3a;
+  background:rgba(246,246,248,.92);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 10px 30px rgba(11,31,58,.22);
+  transform:translateY(-140%);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.25,1.1),opacity .3s}
+.phone .ios-noti.show{transform:none;opacity:1}
+.phone .ios-noti img{width:38px;height:38px;border-radius:9px;flex:none}
+.phone .ios-noti .nb{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.phone .ios-noti .nh{display:flex;justify-content:space-between;font-size:12px;color:#6b7785}
+.phone .ios-noti .nh b{font-weight:600;color:#6b7785}
+.phone .ios-noti strong{font-size:15px;font-weight:600}
+.phone .ios-noti .nt{font-size:14px;color:#3a4652;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media (prefers-reduced-motion:reduce){.phone .ios-noti{transition:opacity .2s}}
+
+/* ---- AI agent bar: always visible at the bottom, above the tab bar / main button ---- */
+.phone .siri .siri-dock,.phone .siri.tab .siri-dock,.phone .siri.corner .siri-dock{position:absolute;top:auto!important;left:12px!important;right:12px!important;width:auto!important;inset-inline-end:12px;align-items:stretch;transition:bottom .25s ease;z-index:9}
+.phone .siri.onvoice .siri-dock{display:none!important}
+.phone .agbar{display:flex;align-items:center;gap:6px;padding:6px;border-radius:18px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:0 8px 28px rgba(11,31,58,.16),0 0 0 .5px rgba(11,31,58,.08)}
+@keyframes agIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.phone .agbar .ag-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:2px 4px;cursor:pointer;text-align:start;color:#0b1f3a;font:inherit}
+.phone .agbar .ag-orb{--s:40px;pointer-events:none;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(11,107,203,.3)!important}
+.phone .agbar.on .ag-orb{box-shadow:0 0 0 2px #fff,0 0 0 5px rgba(11,107,203,.25),0 4px 16px rgba(11,107,203,.4)!important}
+.phone .agbar .ag-tx{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.phone .agbar .ag-tx b{font-size:14px;font-weight:600}
+.phone .agbar .ag-tx small{font-size:12.5px;color:#6b7785;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phone .agbar.on .ag-tx small{color:#0b6bcb}
+.phone .agbar.speaking .ag-tx small,.phone .agbar.thinking .ag-tx small{color:#1d4ed8}
+.phone .agbar .ag-mic{flex:none;width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:rgba(11,107,203,.12);color:#0b6bcb}
+.phone .agbar .ag-mic.live{background:#0b6bcb;color:#fff}
+.phone .agbar .ag-mic:active,.phone .agbar .ag-main:active{opacity:.7}
+.phone .siri-edge::before,.phone .siri-edge::after{background:conic-gradient(from var(--a,0deg),#0b6bcb,#a5d1ff,#2563eb,#fff,#0b6bcb)!important}
+html[data-theme=dark] .phone .agbar{background:rgba(28,32,38,.92)}
+html[data-theme=dark] .phone .agbar .ag-main{color:#fff}
+
+/* ---- phone number: cells + iOS keypad sheet ---- */
+.phone .ph-group{margin:12px 0}
+.phone .ph-cell{width:100%;border:0;background:#fff;font:inherit;text-align:start;cursor:pointer}
+.phone .ph-cell .ph-num{font-size:18px;font-weight:600;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.phone .ph-cell.empty .ct b{color:#1d4ed8}
+.phone .ph-cell .linkb{pointer-events:none}
+.phone .ph-scrim{position:absolute;inset:0;z-index:40;background:rgba(11,31,58,.35);animation:phFade .2s ease both}
+.phone .ph-sheet{position:absolute;left:0;right:0;bottom:0;z-index:41;background:#F2F2F7;border-radius:22px 22px 0 0;padding:8px 22px 26px;display:flex;flex-direction:column;align-items:stretch;gap:6px;
+  box-shadow:0 -10px 40px rgba(11,31,58,.25);animation:phUp .32s cubic-bezier(.2,.9,.25,1) both;max-height:92%;overflow:auto}
+.phone .ph-sheet .grabber{align-self:center;width:36px;height:5px;border-radius:3px;background:#C7C7CC;margin-bottom:6px}
+.phone .ph-sheet h2{margin:0;text-align:center;font-size:19px;color:#0b1f3a}
+.phone .ph-sub{margin:0;text-align:center;color:#6b7785;font-size:14px}
+.phone .ph-display{text-align:center;font-size:32px;font-weight:500;color:#0b1f3a;min-height:46px;margin:8px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.phone .ph-display.ph-empty{color:#C7C7CC}
+.phone .ph-err{margin:0;text-align:center;color:#FF3B30;font-size:13px}
+.phone .ph-pad{display:grid;grid-template-columns:repeat(3,72px);justify-content:center;gap:14px 24px;margin:8px 0 14px}
+.phone .ph-k{width:72px;height:72px;border-radius:50%;border:0;background:#fff;color:#0b1f3a;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 2px rgba(11,31,58,.08);font:inherit}
+.phone .ph-k b{font-size:30px;font-weight:400;line-height:1}
+.phone .ph-k small{font-size:9.5px;font-weight:600;letter-spacing:2px;color:#6b7785;margin-top:2px}
+.phone .ph-k:active{background:#D1D1D6}
+.phone .ph-k.ph-del{background:transparent;box-shadow:none;color:#6b7785}
+.phone .ph-k.ph-del:disabled{opacity:0}
+.phone .ph-sheet .pbtn{width:100%}
+.phone .ph-sheet .pbtn:disabled{opacity:.4}
+.phone .ph-sheet .ios-text{border:0;background:none;color:#0b6bcb;font:inherit;font-size:16px;padding:10px;cursor:pointer}
+@keyframes phUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes phFade{from{opacity:0}to{opacity:1}}
+html[data-theme=dark] .phone .ph-sheet{background:#1c1c1e}
+html[data-theme=dark] .phone .ph-k{background:#2c2c2e;color:#fff}
+html[data-theme=dark] .phone .ph-sheet h2,html[data-theme=dark] .phone .ph-display{color:#fff}
+
+/* phone number as a normal text field */
+.phone .ph-field{display:flex;align-items:center;gap:12px}
+.phone .ph-field .ph-input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:17px;font-weight:500;color:#0b1f3a;padding:8px 0;letter-spacing:.3px;text-align:left}
+.phone .ph-field .ph-input::placeholder{color:#C7C7CC;font-weight:400}
+.phone .ph-field .linkb{flex:none}
+.phone .ph-hint{margin:-4px 16px 10px;font-size:13px;color:#6b7785;min-height:0}
+.phone .ph-hint:empty{display:none}
+.phone .ph-hint.bad{color:#FF3B30}
+.phone .ph-sheet .ph-group{margin:10px 0 4px}
+
+/* ===== calm & tidy pass ===== */
+.phone{--sep2:#E5E5EA}
+.phone .r-pad{padding:8px 16px 16px}
+.phone .sec-h{margin:22px 4px 8px!important;font-size:13px!important;font-weight:600!important;color:#6b7785!important;letter-spacing:0!important;text-transform:none!important}
+.phone .sec-h small{font-weight:400;color:#9aa4ae;margin-inline-start:4px}
+.phone .r-pad>.sec-h:first-child{margin-top:8px!important}
+.phone .group{border-radius:14px!important;box-shadow:none!important;border:0!important}
+.phone .cell{min-height:52px}
+.phone .ct b{font-weight:500}
+.phone .ct small{color:#6b7785}
+.phone[dir=rtl] .cell.static .ct b{text-align:right}
+.phone[dir=ltr] .cell.static .ct b{text-align:left}
+.phone .cell.static .ct b .mono{display:inline-block}
+/* time choice: tidy 3-column grid instead of wrapping pills */
+.phone .chips.when-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible;padding:0}
+.phone .chips.when-grid button{min-height:44px;border-radius:12px;padding:0 6px;background:#fff;box-shadow:none;font-size:15px;color:#0b1f3a}
+.phone .chips.when-grid button[aria-pressed=true]{background:#0b6bcb;color:#fff;font-weight:600}
+/* segmented control: same teal selection everywhere */
+.phone .seg{background:#EEEEF0!important;border-radius:10px!important;padding:3px!important}
+.phone .seg button{min-height:38px;border-radius:8px!important;color:#0b1f3a}
+.phone .seg button[aria-pressed=true]{background:#fff!important;color:#0b6bcb!important;font-weight:600;box-shadow:0 1px 3px rgba(11,31,58,.12)!important}
+/* safety note: calm info card, not yellow */
+.phone .warnnote{background:#e8f1fd!important;color:#0b3a73!important;border-radius:12px!important;padding:12px 14px!important;font-size:13.5px!important;line-height:1.55!important;margin:18px 0 0!important}
+/* empty values look quiet */
+.phone .cell.static .ct b:empty::after{content:"—";color:#C7C7CC}
+/* textarea */
+.phone textarea#f-text{font-size:16px;line-height:1.6;min-height:96px}
+.phone textarea#f-text::placeholder{color:#AEB5BC}
+/* agent bar: slimmer and calmer */
+.phone .agbar{padding:5px 6px;border-radius:16px;box-shadow:0 6px 22px rgba(11,31,58,.12),0 0 0 .5px rgba(11,31,58,.06)}
+.phone .agbar .ag-orb{--s:34px}
+.phone .agbar .ag-mic{width:36px;height:36px}
+.phone .agbar .ag-tx b{font-size:13.5px}
+.phone .agbar .ag-tx small{font-size:12px}
+/* voice screen: hide the engine label */
+.phone .navbar.dark .nb-lead small{display:none}
+.phone .siri-st{font-size:14px!important;line-height:1.6;max-width:300px;margin-inline:auto!important}
+/* status pills */
+.phone .stpill{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;background:#EEEEF0;color:#6b7785}
+.phone .stpill.hot{background:#FFF1EB;color:#1d4ed8}
+.phone .stpill.ok{background:#E7F7EC;color:#1f8a3b}
+/* header progress line thinner */
+.phone .navbar{box-shadow:none}
+.phone .r-pad>.group,.phone .r-pad>.chips{margin-bottom:0}
+/* on the map screen the agent shrinks to a round button beside "use my location" so the pin stays visible */
+.phone .siri .siri-dock.compact,.phone .siri.tab .siri-dock.compact,.phone .siri.corner .siri-dock.compact{left:auto!important;right:auto!important;width:auto!important;inset-inline-start:12px!important;inset-inline-end:auto!important}
+.phone .siri-dock.compact .agbar{padding:3px;border-radius:999px;gap:2px}
+.phone .siri-dock.compact .ag-tx{display:none}
+.phone .siri-dock.compact .ag-main{padding:0}

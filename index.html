@@ -2,34 +2,111 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TAWQ Rescue System</title>
+<script>
+/* if anything fails while the page starts, say so on screen instead of showing an empty page */
+window.addEventListener('error', function (e) {
+  if (document.getElementById('boot-err')) return;
+  var d = document.createElement('div'); d.id = 'boot-err'; d.setAttribute('role', 'alert');
+  d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;padding:12px 14px;border-radius:12px;background:#c62828;color:#fff;font:14px/1.4 system-ui,sans-serif';
+  d.textContent = 'TAWQ could not start: ' + (e.message || 'script error') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '') + '. Press Ctrl+Shift+R; if it stays, send this message.';
+  (document.body || document.documentElement).appendChild(d);
+});
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="css/portal.css">
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/fly3d.css">
-<link rel="stylesheet" href="css/agent.css">
-<link rel="stylesheet" href="css/portal-deck.css" data-light-theme>
+<link rel="stylesheet" href="css/tawq.bundle.css?v=20261209c" onerror="if(!window.__tc){window.__tc=1;var l=document.createElement('link');l.rel='stylesheet';l.href='css/tawq.bundle.css?retry='+Date.now();document.head.appendChild(l);}">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/tawq-logo-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/tawq-logo-192.png">
+<link rel="apple-touch-icon" href="assets/tawq-icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="طَوْق">
+<meta name="theme-color" content="#01193b">
 </head>
 <body>
+<!-- ================= LANDING (TAWQ V4.1 design) ================= -->
+<section id="landing" class="ld" hidden>
+  <header class="ld-top">
+    <a class="ld-brand" href="#home" aria-label="TAWQ home"><img src="assets/tawq-logo-192.png" alt="" width="34" height="34"><span class="tq-word" dir="ltr"><b class="tq-en">TAWQ</b><i aria-hidden="true"></i><b class="tq-ar" lang="ar">طَوْق</b></span></a>
+    <nav class="ld-nav"><a href="#ld-scene" data-t="navScene"></a><a href="#ld-coast" data-t="navCoast"></a><a href="#ld-how" data-t="how"></a><a href="#ld-feat" data-t="feat"></a></nav>
+    <div class="ld-act">
+      <div class="ld-lang" role="group" aria-label="Language"><button type="button" data-plang="en" aria-pressed="true">EN</button><button type="button" data-plang="ar" aria-pressed="false">ع</button></div>
+      <a class="ld-btn ghost" href="#ops" data-t="team"></a>
+    </div>
+  </header>
+  <div class="ld-hero">
+    <div class="ld-hero-bg" aria-hidden="true"></div>
+    <div class="ld-hero-in">
+      <div class="ld-copy">
+        <p class="ld-badge" data-t="badge"></p>
+        <h1><span class="ld-name">طَوْق</span><span class="ld-latin">TAWQ</span></h1>
+        <p class="ld-tag" data-t="tag"></p>
+        <p class="ld-desc" data-t="desc"></p>
+        <div class="ld-cta"><a class="ld-btn primary" href="#app" data-t="report"></a><a class="ld-btn ghost" href="#ops" data-t="team"></a></div>
+        <p class="ld-note" data-t="note"></p>
+      </div>
+      <div class="ld-buoy" aria-hidden="true"><span class="ld-ripple"></span><span class="ld-ripple r2"></span><img src="assets/tawq-logo.png" alt=""></div>
+    </div>
+  </div>
+  <section class="sc" id="ld-scene" aria-labelledby="sc-title">
+    <div class="sc-head"><h2 id="sc-title" data-t="scT"></h2><p data-t="scP"></p></div>
+    <div class="sc-stage">
+      <div class="sc-map" role="region" data-t-aria="scAria"></div>
+      <div class="sc-card" id="sc-card" role="tabpanel" aria-live="polite"><span class="sc-n"></span><h3></h3><p></p><dl class="sc-facts"></dl>
+        <div class="sc-nav"><button type="button" class="sc-b" data-sc="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" class="sc-b" data-sc="play"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><svg class="pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><button type="button" class="sc-b" data-sc="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+        <small class="sc-hint" data-t="scHint"></small>
+      </div>
+      <div class="sc-tabs" role="tablist" data-t-aria="scTabs"></div>
+    </div>
+  </section>
+  <section class="cm" id="ld-coast" aria-labelledby="cm-title">
+    <div class="cm-head"><h2 id="cm-title" data-t="cmT"></h2><p data-t="cmP"></p></div>
+    <div class="cm-stage">
+      <aside class="cm-side"><label class="cm-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="cm-q" type="search" autocomplete="off"></label><ul class="cm-list"></ul></aside>
+      <div class="cm-map" role="region" data-t-aria="cmAria"></div>
+      <div class="cm-now" aria-live="polite"></div>
+      <div class="cm-bar" role="toolbar" data-t-aria="cmBar"><button type="button" data-cm="all"></button><button type="button" data-cm="tour" aria-pressed="false"></button><button type="button" data-cm="orbit" aria-pressed="false"></button><button type="button" data-cm="top" aria-pressed="false"></button></div>
+    </div>
+  </section>
+  <section class="ld-how" id="ld-how">
+    <h2 data-t="howT"></h2>
+    <ol class="ld-steps">
+      <li><b>1</b><h3 data-t="s1"></h3><p data-t="s1p"></p></li>
+      <li><b>2</b><h3 data-t="s2"></h3><p data-t="s2p"></p></li>
+      <li><b>3</b><h3 data-t="s3"></h3><p data-t="s3p"></p></li>
+      <li><b>4</b><h3 data-t="s4"></h3><p data-t="s4p"></p></li>
+    </ol>
+  </section>
+  <section class="ld-feat" id="ld-feat">
+    <h2 data-t="featT"></h2>
+    <div class="ld-cards">
+      <article><h3 data-t="f1"></h3><p data-t="f1p"></p></article>
+      <article><h3 data-t="f2"></h3><p data-t="f2p"></p></article>
+      <article><h3 data-t="f3"></h3><p data-t="f3p"></p></article>
+    </div>
+  </section>
+  <footer class="ld-foot" data-t="foot"></footer>
+</section>
+
 <!-- ================= RESCUE PORTAL ================= -->
 <div id="portal" class="portal" hidden>
   <aside class="side" aria-label="Portal navigation">
-    <div class="logo"><img src="assets/tawq-logo.svg" alt="" width="56" height="56"><div><b>TAWQ</b><span lang="ar">طَوْق</span></div></div>
+    <div class="logo tq-brand"><img src="assets/tawq-logo-192.png" alt="" width="34" height="34"><span class="tq-word" dir="ltr"><b class="tq-en">TAWQ</b><i aria-hidden="true"></i><b class="tq-ar" lang="ar">طَوْق</b></span></div>
     <p class="unit">Border Guard · Red Sea SAR</p>
     <div class="hazard" aria-hidden="true"></div>
     <nav>
             <a href="#ops" data-pg="ops"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Operations Deck<span class="nav-ar" lang="ar">غرفة العمليات</span></a>
       <a href="#fly" data-pg="fly"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>3D drone view<span class="nav-ar" lang="ar">ثلاثي الأبعاد</span></a>
+      <a href="#room" data-pg="room"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 8l2.5 2.5M16 8l-2.5 2.5M8 16l2.5-2.5M16 16l-2.5-2.5"/><rect x="10" y="10" width="4" height="4" rx="1"/></svg>Drone Ops Room<span class="nav-ar" lang="ar">غرفة عمليات الدرون</span></a>
       <a href="#cases" data-pg="cases"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Cases<span class="badge" id="nav-new" hidden>0</span><span class="nav-ar" lang="ar">الحالات</span></a>
       
       <a href="#stats" data-pg="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistics<span class="nav-ar" lang="ar">الإحصائيات</span></a>
-      <a href="#voice" data-pg="voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voice agent<span class="nav-ar" lang="ar">المساعد الصوتي</span></a>
     </nav>
     <div class="side-foot">
       <div class="livelink"><span class="conn" data-conn><i></i><span>Connecting…</span></span><small>Reports · drones · voice calls</small></div>
+      <button type="button" class="signout" id="signout">Sign out</button>
     </div>
   </aside>
   <div class="main">
@@ -52,6 +129,7 @@
         <div class="deck-act"><a class="link-u" href="#cases">View all cases</a><a class="btn" href="#fly">3D drone view</a><a class="btn primary" href="#app">+ New distress report</a></div>
       </header>
       <div class="crit-banner" id="crit-banner" role="alert" hidden></div>
+      <div class="lead-banner" id="lead-banner" aria-live="polite" hidden></div>
       <div class="kpis" id="kpis"></div>
       <div class="ops-grid">
         <div class="card map-card">
@@ -60,7 +138,7 @@
               <div class="seg" role="group" aria-label="Map view"><button type="button" data-v="2d">2D</button><button type="button" data-v="3d" aria-pressed="true">3D</button></div>
               <button type="button" class="tbtn" id="lyr-prob" aria-pressed="true">Probability</button>
               <button type="button" class="tbtn" id="pick-lkp" aria-pressed="false">Set last-seen point</button>
-              <button type="button" class="tbtn" id="fit-ksa">Saudi Arabia</button>
+              <button type="button" class="tbtn" id="fit-ksa">Reset view</button>
             </div>
           </div>
           <div class="map-box"><div id="map"></div>
@@ -78,6 +156,7 @@
         <div class="card" id="plan-card"></div>
         <div class="card" id="cond-card"></div>
       </div>
+      <div class="ops-vision"><div class="card" id="vision-card"></div></div>
     </section>
 
     <!-- 3D DRONE VIEW (Google photorealistic 3D mission console) -->
@@ -124,7 +203,8 @@
         </div>
 
         <div class="f-right">
-          <div class="p"><h3>Navigation <small id="fly-nav-id"></small></h3><div class="f-chart" id="fly-chart"></div><div class="f-nav3" id="fly-nav3"></div><div class="f-prog" id="fly-prog"></div></div>
+          <div class="p fly-real" id="fly-real" hidden></div>
+          <div class="p f-navp"><h3>Navigation <small id="fly-nav-id"></small></h3><div class="f-chart" id="fly-chart"></div><div class="f-nav3" id="fly-nav3"></div><div class="f-prog" id="fly-prog"></div></div>
           <div class="p"><h3>Mission map <small id="fly-mm-n"></small></h3><div class="f-mm" id="fly-mm" role="button" tabindex="0" aria-label="Mission map, click to view the whole search area"><canvas id="fly-mm-c"></canvas></div></div>
         </div>
 
@@ -148,10 +228,13 @@
     </section>
 
     <!-- CASES -->
+    <!-- DRONE OPERATIONS ROOM -->
+    <section id="pg-room" class="page room" hidden aria-label="Drone Operations Room"><div id="room"></div></section>
+
     <section id="pg-cases" class="page" hidden>
-      <header class="deck-head"><div><h1>All Cases</h1><p>Every report, newest first · click a row to open it on the Operations Deck</p></div></header>
+      <header class="deck-head"><div><h1>All Cases</h1><p>Active cases by priority · click a row to open it on the Operations Deck</p></div></header>
       <div class="card"><div class="card-h"><h2>All cases</h2><div class="map-tools"><input id="case-q" type="search" placeholder="Filter…" aria-label="Filter cases"><select id="case-st" aria-label="Status filter"><option value="">All statuses</option><option value="active">Active</option><option value="found">Found</option><option value="closed">Closed</option></select></div></div>
-        <div class="scroll"><table class="tbl" id="case-tbl"><thead><tr><th>Case</th><th>Priority</th><th>Incident</th><th>Place</th><th>Language</th><th>Channel</th><th>Status</th><th>Reported</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="scroll"><table class="tbl" id="case-tbl"><thead><tr><th>Case</th><th>Priority</th><th>Incident</th><th>Place</th><th>Status</th><th>Reported</th></tr></thead><tbody></tbody></table></div></div>
     </section>
 
     <!-- STATS -->
@@ -160,10 +243,9 @@
       <div class="kpis" id="stat-kpis"></div>
       <div class="stats-grid">
         <div class="card"><div class="card-h"><h2>Reports per day</h2><span class="sub">last 14 days</span></div><div class="fig" style="height:220px"><svg id="ch-trend"></svg></div></div>
-        <div class="card"><div class="card-h"><h2>Distribution by incident</h2></div><div class="donut-wrap"><div class="fig" style="height:190px"><svg id="ch-donut"></svg></div><div id="ch-donut-l" class="legend-list"></div></div></div>
-        <div class="card"><div class="card-h"><h2>Report → drone launch</h2><span class="sub">minutes</span></div><div class="fig" style="height:200px"><svg id="ch-resp"></svg></div></div>
-        <div class="card"><div class="card-h"><h2>Languages &amp; channels</h2></div><div id="ch-lang" class="bars"></div><h3 class="mini">Channel</h3><div id="ch-chan" class="bars"></div></div>
-        <div class="card"><div class="card-h"><h2>Reports by hour of day</h2></div><div class="fig" style="height:180px"><svg id="ch-hour"></svg></div></div>
+        <div class="card"><div class="card-h"><h2>Reports by incident type</h2></div><div class="donut-wrap"><div class="fig" style="height:190px"><svg id="ch-donut"></svg></div><div id="ch-donut-l" class="legend-list"></div></div></div>
+        <div class="card"><div class="card-h"><h2>Time from report to drone launch</h2><span class="sub">number of cases, by minutes</span></div><div class="fig" style="height:200px"><svg id="ch-resp"></svg></div></div>
+        <div class="card"><div class="card-h"><h2>Reports by hour of day</h2><span class="sub">local time</span></div><div class="fig" style="height:180px"><svg id="ch-hour"></svg></div></div>
         <div class="card"><div class="card-h"><h2>Outcomes</h2></div><div id="ch-out" class="bars"></div></div>
       </div>
     </section>
@@ -207,15 +289,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/maplibre-gl.js"></script>
-<script src="lib/elevenlabs-client.js"></script>
-<script src="js/portal-i18n.js"></script>
-<script src="js/i18n.js"></script>
-<script src="js/core.js"></script>
-<script src="js/map3d.js"></script>
-<script src="js/portal.js"></script>
-<script src="js/fly3d.js"></script>
-<script src="js/agent.js"></script>
-<script src="js/app.js"></script>
+<!-- all scripts in one file (tools/bundle.py); if the download fails, try once more before giving up -->
+<script src="js/tawq.bundle.js?v=20261209c" onerror="if(!window.__tb){window.__tb=1;var s=document.createElement('script');s.src='js/tawq.bundle.js?retry='+Date.now();document.body.appendChild(s);}"></script>
 </body>
 </html>
