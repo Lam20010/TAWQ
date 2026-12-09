@@ -94,6 +94,27 @@ Telemetry: `HEARTBEAT, GLOBAL_POSITION_INT, HOME_POSITION, VFR_HUD, SYS_STATUS, 
 - **AI:** report text is treated as untrusted data; the Ops assistant must get the operator's confirmation before launching drones or changing a case status.
 - Headers: `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'; object-src 'none'; base-uri 'self'`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS over https. `.env`, `.py` and `reports.json` are never served.
 
+## Models and dataset
+
+### Models used
+| Model | File | Role in TAWQ |
+|---|---|---|
+| **YOLO26 – TAWQ marine detector** (trained by the team) | [`models/model02.pt`](models/model02.pt) | Main detector for drone images. Classes: `swimmer`, `boat`, `jetski`, `lifesaving_appliances`, `buoy`. Run at image size 800. |
+| **YOLO26s – person detector** | [`models/yolo26s.pt`](models/yolo26s.pt) | Second check for people in the water, run at image size 1280 together with the marine detector (hybrid detection). |
+| **Google Gemini** (`gemini-3.5-flash-lite`) | cloud API, no file | Reads the emergency report (Arabic, English or mixed) and turns it into structured data for the search engine. Needs `GEMINI_API_KEY` on the backend. |
+| **ElevenLabs Conversational AI** | cloud API, no file | Arabic voice agent in the reporter app that takes the report by voice. |
+| **Qwen** (fine-tuned, experimental) | not included | Fine-tuned on synthetic emergency reports as a report-to-JSON parser; Gemini is used in the final system. |
+
+The backend checks each `.pt` file's SHA-256 before loading it:
+- `model02.pt`: `a91c462466fc51a3f83fd439e964a43e127622e0854205bfec1e70336d982c56`
+- `yolo26s.pt`: `646f8bc3fe0a656803d95c294f7852321748cb29d13466a1af8862e2db384a1b`
+
+To use them with the backend, copy `model02.pt` to `models/final/` and `yolo26s.pt` to `models/auxiliary/` in the backend folder.
+
+### Dataset
+- **SeaDronesSee** (drone images of people and objects at sea), used to train the YOLO26 detector: https://seadronessee.cs.uni-tuebingen.de/ — please follow the dataset's own license and cite its authors if you use it.
+- **Open-Meteo** (live wind for drift estimation): https://open-meteo.com/
+
 ## Data credits
 - `data/land_fine.json` (land/sea check for search areas): © OpenStreetMap contributors, ODbL — via the geo-maps project (earth-lands-10m), clipped to the Saudi coasts.
 - `lib/gsap.min.js`, `lib/ScrollTrigger.min.js`: GSAP 3.15.1 by GreenSock, used under the GreenSock standard no-charge license (https://gsap.com/standard-license). Motion lives in `js/tawq-motion.js` and switches off when the device asks for reduced motion.
